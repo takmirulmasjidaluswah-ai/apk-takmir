@@ -13,7 +13,11 @@ final class Prefs {
         return c.getSharedPreferences("adzan", Context.MODE_PRIVATE);
     }
 
-    static String url(Context c) { return sp(c).getString("url", ""); }
+    /** Alamat yang dipilih pengguna; bila belum ada, memakai alamat bawaan dari res/values/strings.xml. */
+    static String url(Context c) {
+        String v = sp(c).getString("url", "");
+        return v.isEmpty() ? c.getString(R.string.url_default).trim() : v;
+    }
     static void setUrl(Context c, String v) { sp(c).edit().putString("url", v == null ? "" : v.trim()).apply(); }
 
     static String jadwal(Context c) { return sp(c).getString("jadwal", ""); }
