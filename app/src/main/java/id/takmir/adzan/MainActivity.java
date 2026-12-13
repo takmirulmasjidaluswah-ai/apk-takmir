@@ -24,6 +24,9 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.CompoundButton;
+import android.widget.FrameLayout;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -39,6 +42,8 @@ import java.util.Date;
 public class MainActivity extends Activity {
     private WebView web;
     private TextView bannerUpdate;
+    private LinearLayout navBar;
+    private TextView navHandle, navKembaliV, navBerandaV, navMenuV;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     @Override
@@ -60,7 +65,21 @@ public class MainActivity extends Activity {
         bannerUpdate.setVisibility(View.GONE);
         bannerUpdate.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { Update.buka(MainActivity.this); } });
         akar.addView(bannerUpdate, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        setContentView(akar);
+        bangunNav();
+        akar.addView(navBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        FrameLayout dasar = new FrameLayout(this);
+        dasar.addView(akar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // Tab kecil untuk memunculkan kembali bilah navigasi yang disembunyikan
+        navHandle = new TextView(this);
+        navHandle.setText("\u25B4");
+        navHandle.setTextColor(0xFFFFFFFF);
+        navHandle.setTextSize(16);
+        navHandle.setGravity(Gravity.CENTER);
+        navHandle.setBackgroundColor(0xCC0F5D6A);
+        navHandle.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { Prefs.setNavTampil(MainActivity.this, true); terapkanNav(); } });
+        dasar.addView(navHandle, new FrameLayout.LayoutParams(dp(44), dp(24), Gravity.BOTTOM | Gravity.START));
+        setContentView(dasar);
+        terapkanNav();
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -203,6 +222,88 @@ public class MainActivity extends Activity {
         return sb.toString();
     }
 
+    // ---- Bilah tombol navigasi (dapat ditampilkan/disembunyikan; pilihan tersimpan di perangkat ini) ----
+    private TextView navTombol(String ikon, String label, final Runnable aksi) {
+        TextView t = new TextView(this);
+        t.setText(ikon + "\n" + label);
+        t.setTextColor(0xFFFFFFFF);
+        t.setTextSize(11);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, dp(6), 0, dp(6));
+        t.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { aksi.run(); } });
+        navBar.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return t;
+    }
+
+    private void bangunNav() {
+        navBar = new LinearLayout(this);
+        navBar.setOrientation(LinearLayout.HORIZONTAL);
+        navBar.setBackgroundColor(0xFF0F5D6A);
+        navKembaliV = navTombol("\u25C0", "Kembali", new Runnable() { @Override public void run() {
+            if (web.canGoBack()) web.goBack(); else web.loadUrl(Prefs.url(MainActivity.this)); } });
+        navBerandaV = navTombol("\u2302", "Beranda", new Runnable() { @Override public void run() { web.loadUrl(Prefs.url(MainActivity.this)); } });
+        navMenuV = navTombol("\u2630", "Menu", new Runnable() { @Override public void run() {
+            String dasarUrl = Prefs.urlApi(MainActivity.this);
+            web.loadUrl(dasarUrl.isEmpty() ? Prefs.url(MainActivity.this) : dasarUrl + "?page=login"); } });
+        navTombol("\u2699", "Adzan", new Runnable() { @Override public void run() { dialogAdzan(); } });
+        navTombol("\u25BE", "Sembunyi", new Runnable() { @Override public void run() { Prefs.setNavTampil(MainActivity.this, false); terapkanNav(); } });
+    }
+
+    private void terapkanNav() {
+        boolean t = Prefs.navTampil(this);
+        navBar.setVisibility(t ? View.VISIBLE : View.GONE);
+        navHandle.setVisibility(t ? View.GONE : View.VISIBLE);
+        navKembaliV.setVisibility(Prefs.navTombol(this, "kembali") ? View.VISIBLE : View.GONE);
+        navBerandaV.setVisibility(Prefs.navTombol(this, "beranda") ? View.VISIBLE : View.GONE);
+        navMenuV.setVisibility(Prefs.navTombol(this, "menu") ? View.VISIBLE : View.GONE);
+    }
+
+    private CheckBox cekNav(String teks, boolean nilai, CompoundButton.OnCheckedChangeListener l) {
+        CheckBox cb = new CheckBox(this);
+        cb.setText(teks);
+        cb.setChecked(nilai);
+        cb.setOnCheckedChangeListener(l);
+        return cb;
+    }
+
+    // ---- Pilihan audio adzan (per perangkat) ----
+    private String namaPilihan(String id, boolean subuh) {
+        if ("SAMA".equals(id) && subuh) return "Sama dengan adzan biasa";
+        if (id != null && !id.isEmpty()) {
+            try {
+                org.json.JSONArray a = new org.json.JSONArray(Prefs.daftarAudio(this));
+                for (int i = 0; i < a.length(); i++) if (id.equals(a.getJSONObject(i).optString("id"))) return a.getJSONObject(i).optString("nama").replaceAll("\\.(mp3|m4a|wav|ogg)$", "");
+            } catch (Exception ignored) {}
+        }
+        return "Otomatis";
+    }
+
+    private void dialogPilihAudio(final boolean subuh) {
+        final org.json.JSONArray a;
+        try { a = new org.json.JSONArray(Prefs.daftarAudio(this)); } catch (Exception e) { return; }
+        if (a.length() == 0) { Toast.makeText(this, "Belum ada audio dari server. Tekan \"Segarkan jadwal & audio\" lebih dulu.", Toast.LENGTH_LONG).show(); return; }
+        final java.util.ArrayList<String> nama = new java.util.ArrayList<String>();
+        final java.util.ArrayList<String> kode = new java.util.ArrayList<String>();
+        nama.add("Otomatis (dari server)"); kode.add("");
+        if (subuh) { nama.add("Sama dengan adzan biasa"); kode.add("SAMA"); }
+        for (int i = 0; i < a.length(); i++) {
+            org.json.JSONObject f = a.optJSONObject(i);
+            if (f == null) continue;
+            nama.add(f.optString("nama").replaceAll("\\.(mp3|m4a|wav|ogg)$", "")); kode.add(f.optString("id"));
+        }
+        String sekarang = subuh ? Prefs.pilihSubuh(this) : Prefs.pilihAdzan(this);
+        int cur = Math.max(0, kode.indexOf(sekarang));
+        new AlertDialog.Builder(this).setTitle(subuh ? "Audio adzan Subuh" : "Audio adzan")
+            .setSingleChoiceItems(nama.toArray(new String[0]), cur, new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int which) {
+                    if (subuh) Prefs.setPilihSubuh(MainActivity.this, kode.get(which)); else Prefs.setPilihAdzan(MainActivity.this, kode.get(which));
+                    d.dismiss();
+                    Toast.makeText(MainActivity.this, "Memakai: " + nama.get(which) + ". Mengunduh audio...", Toast.LENGTH_LONG).show();
+                    segarkanLatar(true);
+                }
+            }).setNegativeButton("Batal", null).show();
+    }
+
     /** Menyembunyikan spanduk peringatan bawaan Apps Script ("dibuat oleh pengguna Google Apps Script lain") di halaman /exec. */
     private static final String SKRIP_SPANDUK =
         "(function(){if(window.__sp)return;window.__sp=1;"
@@ -283,6 +384,23 @@ public class MainActivity extends Activity {
         TextView srv = new TextView(this);
         srv.setText("\n" + ringkasanPengaturan() + "\n");
         kol.addView(srv);
+
+        TextView ta = new TextView(this);
+        ta.setText("\nAudio adzan (khusus perangkat ini):");
+        kol.addView(ta);
+        kol.addView(tombolDialog("Adzan: " + namaPilihan(Prefs.pilihAdzan(this), false), new Runnable() { @Override public void run() { dialogPilihAudio(false); } }));
+        kol.addView(tombolDialog("Adzan Subuh: " + namaPilihan(Prefs.pilihSubuh(this), true), new Runnable() { @Override public void run() { dialogPilihAudio(true); } }));
+
+        TextView tnv = new TextView(this);
+        tnv.setText("\nTombol navigasi (khusus perangkat ini):");
+        kol.addView(tnv);
+        kol.addView(cekNav("Tampilkan bilah tombol navigasi", Prefs.navTampil(this), new CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(CompoundButton v, boolean c) { Prefs.setNavTampil(MainActivity.this, c); terapkanNav(); } }));
+        final String[][] tb = {{"kembali", "Tombol Kembali"}, {"beranda", "Tombol Beranda"}, {"menu", "Tombol Menu"}};
+        for (final String[] k : tb) {
+            kol.addView(cekNav(k[1], Prefs.navTombol(this, k[0]), new CompoundButton.OnCheckedChangeListener() {
+                @Override public void onCheckedChanged(CompoundButton v, boolean c) { Prefs.setNavTombol(MainActivity.this, k[0], c); terapkanNav(); } }));
+        }
         kol.addView(tombolDialog("Uji notifikasi", new Runnable() { @Override public void run() {
             Notif.tampilkan(MainActivity.this, "uji-" + System.currentTimeMillis(), "Uji notifikasi",
                 "Notifikasi melayang berfungsi. Petugas, kegiatan, dan informasi masjid akan tampil seperti ini."); } }));
@@ -294,7 +412,8 @@ public class MainActivity extends Activity {
         if (Update.adaUpdate(this)) kol.addView(tombolDialog("Unduh & perbarui sekarang", new Runnable() { @Override public void run() { Update.buka(MainActivity.this); } }));
         kol.addView(tombolDialog("Muat ulang halaman", new Runnable() { @Override public void run() { web.reload(); } }));
         kol.addView(tombolDialog("Segarkan jadwal & audio", new Runnable() { @Override public void run() { segarkanLatar(true); } }));
-        kol.addView(tombolDialog("Uji adzan sekarang", new Runnable() { @Override public void run() { ujiAdzan(); } }));
+        kol.addView(tombolDialog("Uji adzan (Dzuhur)", new Runnable() { @Override public void run() { ujiAdzan(1); } }));
+        kol.addView(tombolDialog("Uji adzan Subuh", new Runnable() { @Override public void run() { ujiAdzan(0); } }));
         kol.addView(tombolDialog("Uji shalawat tahrim", new Runnable() { @Override public void run() { ujiShalawat(); } }));
         kol.addView(tombolDialog("Hentikan adzan", new Runnable() { @Override public void run() {
             startService(new Intent(MainActivity.this, AdzanService.class).setAction(AdzanService.ACTION_STOP)); } }));
@@ -314,8 +433,8 @@ public class MainActivity extends Activity {
         return b;
     }
 
-    private void ujiAdzan() {
-        Intent s = new Intent(this, AdzanService.class).putExtra("idx", 1).putExtra("uji", true);
+    private void ujiAdzan(int idx) {
+        Intent s = new Intent(this, AdzanService.class).putExtra("idx", idx).putExtra("uji", true);
         try {
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(s); else startService(s);
         } catch (Exception e) { Toast.makeText(this, "Gagal memulai: " + e.getMessage(), Toast.LENGTH_LONG).show(); }

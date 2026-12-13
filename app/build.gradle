@@ -6,7 +6,7 @@ plugins {
 // memiliki versionCode lebih tinggi dan bisa langsung menimpa aplikasi lama.
 def nomor = System.getenv('GITHUB_RUN_NUMBER')
 def repoGithub = System.getenv('GITHUB_REPOSITORY') ?: (project.findProperty('githubRepo') ?: '')
-def versiDasar = project.findProperty('versiDasar') ?: '1.6'
+def versiDasar = project.findProperty('versiDasar') ?: '1.7'
 
 android {
     namespace 'id.takmir.adzan'

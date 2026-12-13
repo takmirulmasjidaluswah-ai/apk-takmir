@@ -58,17 +58,43 @@ final class Penjadwal {
                 }
             }
             JSONObject fPilihShalawat = fTahrim != null ? fTahrim : fShalawat;
+
+            // Daftar audio adzan untuk dipilih pengguna (pilihan disimpan per perangkat)
+            JSONArray daftar = new JSONArray();
+            if (a != null) for (int i = 0; i < a.length(); i++) {
+                JSONObject f = a.getJSONObject(i);
+                if (!"SHALAWAT".equals(f.optString("jenis"))) daftar.put(f);
+            }
+            Prefs.setDaftarAudio(c, daftar.toString());
+            JSONObject pAdzan = cariAudio(daftar, Prefs.pilihAdzan(c));
+            if (pAdzan != null) fAdzan = pAdzan;
+            boolean subuhSama = "SAMA".equals(Prefs.pilihSubuh(c));
+            JSONObject pSubuh = cariAudio(daftar, Prefs.pilihSubuh(c));
+            if (pSubuh != null) fSubuh = pSubuh;
+            if (subuhSama) fSubuh = null;
+
             try { if (fAdzan != null) adzan = pastikanAudio(c, fAdzan.getString("id"), fAdzan.optLong("bytes", 0)); }
             catch (Exception e) { galatAudio = "Audio adzan gagal diunduh: " + e.getMessage(); }
             try { if (fSubuh != null) subuh = pastikanAudio(c, fSubuh.getString("id"), fSubuh.optLong("bytes", 0)); }
             catch (Exception e) { galatAudio = "Audio Subuh gagal diunduh: " + e.getMessage(); }
-            if (!adzan.isEmpty() || !subuh.isEmpty()) Prefs.setBerkas(c, adzan, subuh);
+            if (!adzan.isEmpty() || !subuh.isEmpty() || subuhSama) Prefs.setBerkas(c, adzan.isEmpty() ? Prefs.berkasAdzan(c) : adzan, subuh);
             try { if (fPilihShalawat != null) Prefs.setBerkasShalawat(c, pastikanAudio(c, fPilihShalawat.getString("id"), fPilihShalawat.optLong("bytes", 0))); }
             catch (Exception e) { galatAudio = "Shalawat gagal diunduh: " + e.getMessage(); }
+            Prefs.bersihkanAudio(c);
             return galatAudio;
         } catch (Exception e) {
             return e.getMessage() == null ? e.toString() : e.getMessage();
         }
+    }
+
+    /** Cari audio berdasarkan ID di daftar; null bila ID kosong, "SAMA", atau tidak ada lagi di server. */
+    private static JSONObject cariAudio(JSONArray daftar, String id) {
+        if (id == null || id.isEmpty() || "SAMA".equals(id)) return null;
+        for (int i = 0; i < daftar.length(); i++) {
+            JSONObject f = daftar.optJSONObject(i);
+            if (f != null && id.equals(f.optString("id"))) return f;
+        }
+        return null;
     }
 
     private static String pastikanAudio(Context c, String id, long bytes) throws Exception {

@@ -36,6 +36,31 @@ final class Prefs {
     }
     static long jadwalWaktu(Context c) { return sp(c).getLong("jadwalWaktu", 0L); }
 
+    // ---- Pilihan perangkat ini (tidak dibagikan ke perangkat lain) ----
+    /** Daftar audio adzan dari server (JSON: id, nama, jenis, bytes). */
+    static String daftarAudio(Context c) { return sp(c).getString("daftarAudio", "[]"); }
+    static void setDaftarAudio(Context c, String json) { sp(c).edit().putString("daftarAudio", json).apply(); }
+    /** ID audio pilihan pengguna untuk adzan biasa. Kosong = otomatis (dari server). */
+    static String pilihAdzan(Context c) { return sp(c).getString("pilihAdzan", ""); }
+    static void setPilihAdzan(Context c, String id) { sp(c).edit().putString("pilihAdzan", id == null ? "" : id).apply(); }
+    /** ID audio pilihan untuk adzan Subuh. Kosong = otomatis, "SAMA" = pakai audio adzan biasa. */
+    static String pilihSubuh(Context c) { return sp(c).getString("pilihSubuh", ""); }
+    static void setPilihSubuh(Context c, String id) { sp(c).edit().putString("pilihSubuh", id == null ? "" : id).apply(); }
+
+    /** Hapus berkas audio yang tidak lagi dipakai (setelah pengguna mengganti pilihan). */
+    static void bersihkanAudio(Context c) {
+        java.util.HashSet<String> pakai = new java.util.HashSet<String>();
+        pakai.add(berkasAdzan(c)); pakai.add(berkasSubuh(c)); pakai.add(berkasShalawat(c));
+        File[] semua = folderAudio(c).listFiles();
+        if (semua != null) for (File f : semua) if (!pakai.contains(f.getName())) f.delete();
+    }
+
+    // ---- Tombol navigasi (bilah bawah) ----
+    static boolean navTampil(Context c) { return sp(c).getBoolean("navTampil", true); }
+    static void setNavTampil(Context c, boolean v) { sp(c).edit().putBoolean("navTampil", v).apply(); }
+    static boolean navTombol(Context c, String k) { return sp(c).getBoolean("nav_" + k, true); }
+    static void setNavTombol(Context c, String k, boolean v) { sp(c).edit().putBoolean("nav_" + k, v).apply(); }
+
     // ---- Pembaruan aplikasi (GitHub Releases) ----
     static int kodeTerbaru(Context c) { return sp(c).getInt("updKode", 0); }
     static String namaTerbaru(Context c) { return sp(c).getString("updNama", ""); }
