@@ -36,6 +36,8 @@ final class Penjadwal {
             String isi = Http.teks(alamatApi(dasar, "adzanapi"));
             if (!isi.trim().startsWith("{")) return "Server belum mendukung aplikasi ini. Perbarui server ke v1.78.0 atau lebih baru, lalu deploy ulang.";
             JSONObject o = new JSONObject(isi);
+            JSONObject pg = o.optJSONObject("pengaturan");
+            if (pg != null) Prefs.setPengaturan(c, pg.toString());   // pengaturan tunggal dari server
             if (!o.optBoolean("tersedia", false)) return "Jadwal shalat hari ini belum tersedia di server.";
             Prefs.setJadwal(c, isi);
 
@@ -175,6 +177,8 @@ final class Penjadwal {
             String isi = Http.teks(alamatApi(Prefs.urlApi(c), "notifapi"));
             if (!isi.trim().startsWith("{")) return "Server belum mendukung notifikasi. Perbarui server ke v1.80.0, lalu deploy ulang.";
             JSONObject o = new JSONObject(isi);
+            JSONObject pg = o.optJSONObject("pengaturan");
+            if (pg != null) Prefs.setPengaturan(c, pg.toString());
             JSONArray a = o.optJSONArray("item");
             Prefs.setNotifData(c, (a == null ? new JSONArray() : a).toString(), o.optString("zona", "Asia/Makassar"));
             jadwalkanNotif(c);

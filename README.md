@@ -71,3 +71,10 @@ Catatan: menu Build > Generate APKs kadang abu-abu di Android Studio versi baru;
 ## Shalawat tahrim
 Unggah berkas audio shalawat tahrim ke folder audio (Pengaturan TV) dengan nama memuat "tahrim" atau "tarhim" (jenisnya Shalawat). Aplikasi memilih berkas itu, atau shalawat pertama bila tidak ada yang bernama tahrim. Waktunya diatur di Pengaturan adzan (1–30 menit sebelum adzan).
 - APK dari GitHub ditandatangani kunci debug yang berbeda tiap pembangunan. Hapus (uninstall) aplikasi lama sebelum memasang yang baru, kalau tidak pemasangan gagal.
+
+
+## Pembaruan v1.7 (lihat juga PETUNJUK-GITHUB.md)
+- Halaman langsung ke web app /exec (tanpa Google Sites); spanduk peringatan Apps Script disembunyikan di dalam aplikasi.
+- Spanduk "Versi baru tersedia" di bawah aplikasi dan tombol "Periksa pembaruan aplikasi" di dialog Adzan & notifikasi; tautan APK terbaru dari GitHub Releases.
+- APK ditandatangani kunci tetap (GitHub Secrets) dan versionCode naik otomatis, sehingga pembaruan menimpa aplikasi lama.
+- Ikon: logo masjid 60% dari kanvas ikon.

@@ -36,11 +36,41 @@ final class Prefs {
     }
     static long jadwalWaktu(Context c) { return sp(c).getLong("jadwalWaktu", 0L); }
 
-    static boolean aktif(Context c, int idx) { return sp(c).getBoolean("aktif" + idx, true); }
-    static void setAktif(Context c, int idx, boolean v) { sp(c).edit().putBoolean("aktif" + idx, v).apply(); }
+    // ---- Pembaruan aplikasi (GitHub Releases) ----
+    static int kodeTerbaru(Context c) { return sp(c).getInt("updKode", 0); }
+    static String namaTerbaru(Context c) { return sp(c).getString("updNama", ""); }
+    static long cekUpdateWaktu(Context c) { return sp(c).getLong("updWaktu", 0L); }
+    static void setTerbaru(Context c, int kode, String nama) {
+        sp(c).edit().putInt("updKode", kode).putString("updNama", nama).putLong("updWaktu", System.currentTimeMillis()).apply();
+    }
 
-    static int volume(Context c) { return sp(c).getInt("volume", 100); }
-    static void setVolume(Context c, int v) { sp(c).edit().putInt("volume", Math.max(0, Math.min(100, v))).apply(); }
+    // ---- Pengaturan dari SERVER (satu-satunya sumber; diubah pengurus di menu "Pengaturan Aplikasi") ----
+    private static final String[] KUNCI_WAKTU = {"SUBUH", "DZUHUR", "ASHAR", "MAGHRIB", "ISYA"};
+
+    static void setPengaturan(Context c, String json) { sp(c).edit().putString("pengaturanServer", json == null ? "" : json).apply(); }
+    static boolean adaPengaturan(Context c) { return !sp(c).getString("pengaturanServer", "").isEmpty(); }
+    private static org.json.JSONObject cfg(Context c) {
+        try { String v = sp(c).getString("pengaturanServer", ""); if (!v.isEmpty()) return new org.json.JSONObject(v); } catch (Exception ignored) {}
+        return new org.json.JSONObject();
+    }
+
+    static boolean aktif(Context c, int idx) {
+        org.json.JSONObject a = cfg(c).optJSONObject("adzan");
+        return a == null || a.optBoolean(KUNCI_WAKTU[idx], true);
+    }
+    static int volume(Context c) { return Math.max(0, Math.min(100, cfg(c).optInt("volume", 100))); }
+    static boolean shalawatAktif(Context c) {
+        org.json.JSONObject s = cfg(c).optJSONObject("shalawat");
+        return s == null || s.optBoolean("aktif", true);
+    }
+    static int shalawatMenit(Context c) {
+        org.json.JSONObject s = cfg(c).optJSONObject("shalawat");
+        return Math.max(1, Math.min(30, s == null ? 5 : s.optInt("menit", 5)));
+    }
+    static boolean notifKat(Context c, String grup) {
+        org.json.JSONObject n = cfg(c).optJSONObject("notif");
+        return n == null || n.optBoolean(grup, true);
+    }
 
     /** Nama berkas audio terunduh (di folder audio). Kosong bila belum ada. */
     static String berkasAdzan(Context c) { return sp(c).getString("berkasAdzan", ""); }
@@ -50,10 +80,6 @@ final class Prefs {
             .putString("berkasSubuh", subuh == null ? "" : subuh).apply();
     }
 
-    static boolean shalawatAktif(Context c) { return sp(c).getBoolean("shalawatAktif", true); }
-    static void setShalawatAktif(Context c, boolean v) { sp(c).edit().putBoolean("shalawatAktif", v).apply(); }
-    static int shalawatMenit(Context c) { return sp(c).getInt("shalawatMenit", 5); }
-    static void setShalawatMenit(Context c, int v) { sp(c).edit().putInt("shalawatMenit", Math.max(1, Math.min(30, v))).apply(); }
     static String berkasShalawat(Context c) { return sp(c).getString("berkasShalawat", ""); }
     static void setBerkasShalawat(Context c, String v) { sp(c).edit().putString("berkasShalawat", v == null ? "" : v).apply(); }
 
@@ -66,8 +92,6 @@ final class Prefs {
     }
 
     // ---- Notifikasi melayang ----
-    static boolean notifKat(Context c, String grup) { return sp(c).getBoolean("nk_" + grup, true); }
-    static void setNotifKat(Context c, String grup, boolean v) { sp(c).edit().putBoolean("nk_" + grup, v).apply(); }
     static String notifItems(Context c) { return sp(c).getString("notifItems", "[]"); }
     static String notifZona(Context c) { return sp(c).getString("notifZona", "Asia/Makassar"); }
     static void setNotifData(Context c, String items, String zona) {
