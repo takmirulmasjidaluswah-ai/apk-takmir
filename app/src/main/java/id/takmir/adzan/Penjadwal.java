@@ -30,7 +30,7 @@ final class Penjadwal {
     /** Ambil jadwal + audio dari server. Mengembalikan null bila sukses, atau pesan galat. */
     static String segarkan(Context c) {
         try {
-            String dasar = Prefs.url(c);
+            String dasar = Prefs.urlApi(c);
             if (dasar.isEmpty()) return "Alamat aplikasi belum diisi.";
             String isi = Http.teks(alamatApi(dasar));
             JSONObject o = new JSONObject(isi);

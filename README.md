@@ -64,6 +64,8 @@ Catatan: menu Build > Generate APKs kadang abu-abu di Android Studio versi baru;
 - v1.2: ikon memakai logo Masjid Al Uswah, alamat bawaan tertanam.
 - v1.3: bar judul dihapus (tampilan menyatu dengan aplikasi), lonceng web disembunyikan, pengaturan adzan dibuka dari tautan "Pengaturan adzan" di kartu jadwal shalat atau tekan lama ikon aplikasi, shalawat tahrim sebelum adzan (butuh server v1.79.0).
 
+- v1.4: nama aplikasi "Masjid Al-Uswah", halaman yang dibuka = Google Sites (https://sites.google.com/view/al-uswah/beranda), jadwal & audio tetap dari web app /exec (`url_api` di strings.xml). Lonceng dan Segarkan disembunyikan di semua tampilan (server v1.79.2).
+
 ## Shalawat tahrim
 Unggah berkas audio shalawat tahrim ke folder audio (Pengaturan TV) dengan nama memuat "tahrim" atau "tarhim" (jenisnya Shalawat). Aplikasi memilih berkas itu, atau shalawat pertama bila tidak ada yang bernama tahrim. Waktunya diatur di Pengaturan adzan (1–30 menit sebelum adzan).
 - APK dari GitHub ditandatangani kunci debug yang berbeda tiap pembangunan. Hapus (uninstall) aplikasi lama sebelum memasang yang baru, kalau tidak pemasangan gagal.

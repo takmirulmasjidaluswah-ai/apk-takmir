@@ -13,10 +13,20 @@ final class Prefs {
         return c.getSharedPreferences("adzan", Context.MODE_PRIVATE);
     }
 
-    /** Alamat yang dipilih pengguna; bila belum ada, memakai alamat bawaan dari res/values/strings.xml. */
+    /** Halaman yang dibuka di aplikasi: pilihan pengguna, atau alamat bawaan (Google Sites) dari res/values/strings.xml. */
     static String url(Context c) {
         String v = sp(c).getString("url", "");
         return v.isEmpty() ? c.getString(R.string.url_default).trim() : v;
+    }
+
+    /** Alamat web app Apps Script untuk jadwal dan audio. Bila pengguna memasukkan alamat /exec sendiri, itu yang dipakai. */
+    static String urlApi(Context c) {
+        String v = sp(c).getString("url", "");
+        if (v.contains("script.google.com/macros")) {
+            int q = v.indexOf('?');
+            return q > 0 ? v.substring(0, q) : v;
+        }
+        return c.getString(R.string.url_api).trim();
     }
     static void setUrl(Context c, String v) { sp(c).edit().putString("url", v == null ? "" : v.trim()).apply(); }
 

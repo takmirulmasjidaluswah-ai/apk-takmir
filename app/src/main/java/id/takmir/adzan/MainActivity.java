@@ -54,6 +54,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);   // aplikasi Apps Script di dalam Google Sites
         s.setUserAgentString(s.getUserAgentString() + " AdzanTakmirApp/1.3");   // dikenali web untuk menyembunyikan lonceng
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -137,16 +138,16 @@ public class MainActivity extends Activity {
         et.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
         et.setText(Prefs.url(this));
         new AlertDialog.Builder(this)
-            .setTitle("Alamat aplikasi takmir")
-            .setMessage("Tempel alamat (URL) web app Apps Script masjid Anda yang berakhiran /exec.")
+            .setTitle("Alamat halaman")
+            .setMessage("Alamat halaman yang dibuka aplikasi (Google Sites atau alamat web app berakhiran /exec). Kosongkan lalu Simpan untuk kembali ke alamat bawaan.")
             .setView(et)
             .setCancelable(!pertama)
             .setPositiveButton("Simpan", new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface d, int w) {
                     String u = et.getText().toString().trim();
-                    if (!u.startsWith("https://")) { Toast.makeText(MainActivity.this, "Alamat harus diawali https://", Toast.LENGTH_LONG).show(); dialogAlamat(pertama); return; }
+                    if (!u.isEmpty() && !u.startsWith("https://")) { Toast.makeText(MainActivity.this, "Alamat harus diawali https://", Toast.LENGTH_LONG).show(); dialogAlamat(pertama); return; }
                     Prefs.setUrl(MainActivity.this, u);
-                    web.loadUrl(u);
+                    web.loadUrl(Prefs.url(MainActivity.this));
                     segarkanLatar(true);
                 }
             })
