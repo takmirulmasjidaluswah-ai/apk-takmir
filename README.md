@@ -66,6 +66,8 @@ Catatan: menu Build > Generate APKs kadang abu-abu di Android Studio versi baru;
 
 - v1.4: nama aplikasi "Masjid Al-Uswah", halaman yang dibuka = Google Sites (https://sites.google.com/view/al-uswah/beranda), jadwal & audio tetap dari web app /exec (`url_api` di strings.xml). Lonceng dan Segarkan disembunyikan di semua tampilan (server v1.79.2).
 
+- v1.5: notifikasi melayang (butuh server v1.80.0). Petugas Shalat Jum'at dan Idul Fitri/Adha (besok pukul 16.00, hari-H pagi), Tarawih (pukul 15.30), pemberi buka puasa (pukul 13.00), kegiatan (besok pukul 16.00, hari ini pukul 06.30), pengumuman aktif 7 hari terakhir, dan teks berjalan manual. Tiap informasi tampil sekali. Data diambil tiap 3 jam dari `?page=notifapi`. Tiap kelompok bisa dimatikan di Pengaturan adzan.
+
 ## Shalawat tahrim
 Unggah berkas audio shalawat tahrim ke folder audio (Pengaturan TV) dengan nama memuat "tahrim" atau "tarhim" (jenisnya Shalawat). Aplikasi memilih berkas itu, atau shalawat pertama bila tidak ada yang bernama tahrim. Waktunya diatur di Pengaturan adzan (1–30 menit sebelum adzan).
 - APK dari GitHub ditandatangani kunci debug yang berbeda tiap pembangunan. Hapus (uninstall) aplikasi lama sebelum memasang yang baru, kalau tidak pemasangan gagal.

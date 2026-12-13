@@ -23,6 +23,9 @@ public class AdzanReceiver extends BroadcastReceiver {
             try {
                 if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(s); else ctx.startService(s);
             } catch (Exception ignored) {}
+        } else if (Penjadwal.ACTION_INFO.equals(aksi)) {
+            String id = intent.getStringExtra("id");
+            if (id != null) Penjadwal.tampilkanDariAlarm(ctx.getApplicationContext(), id);
         } else if (Penjadwal.ACTION_REFRESH.equals(aksi)) {
             final PendingResult hasil = goAsync();
             new Thread(new Runnable() {

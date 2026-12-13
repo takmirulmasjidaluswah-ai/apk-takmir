@@ -20,11 +20,12 @@ final class Penjadwal {
     static final String[] LABEL = {"Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya"};
     static final String ACTION_ADZAN = "id.takmir.adzan.ADZAN";
     static final String ACTION_SHALAWAT = "id.takmir.adzan.SHALAWAT";
+    static final String ACTION_INFO = "id.takmir.adzan.INFO";
     static final String ACTION_REFRESH = "id.takmir.adzan.REFRESH";
 
-    static String alamatApi(String dasar) {
+    static String alamatApi(String dasar, String halaman) {
         String d = dasar.trim();
-        return d + (d.contains("?") ? "&" : "?") + "page=adzanapi";
+        return d + (d.contains("?") ? "&" : "?") + "page=" + halaman;
     }
 
     /** Ambil jadwal + audio dari server. Mengembalikan null bila sukses, atau pesan galat. */
@@ -32,7 +33,8 @@ final class Penjadwal {
         try {
             String dasar = Prefs.urlApi(c);
             if (dasar.isEmpty()) return "Alamat aplikasi belum diisi.";
-            String isi = Http.teks(alamatApi(dasar));
+            String isi = Http.teks(alamatApi(dasar, "adzanapi"));
+            if (!isi.trim().startsWith("{")) return "Server belum mendukung aplikasi ini. Perbarui server ke v1.78.0 atau lebih baru, lalu deploy ulang.";
             JSONObject o = new JSONObject(isi);
             if (!o.optBoolean("tersedia", false)) return "Jadwal shalat hari ini belum tersedia di server.";
             Prefs.setJadwal(c, isi);
@@ -141,7 +143,7 @@ final class Penjadwal {
         } catch (Exception ignored) {}
     }
 
-    /** Alarm pengambilan data berikutnya: lewat tengah malam (00:10) atau coba ulang 30 menit lagi. */
+    /** Alarm pengambilan data berikutnya: 3 jam lagi, atau coba ulang 30 menit lagi bila gagal. */
     static void pasangRefresh(Context c, boolean cobaLagi) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
@@ -149,18 +151,89 @@ final class Penjadwal {
         if (cobaLagi) {
             t = System.currentTimeMillis() + 30 * 60 * 1000L;
         } else {
-            TimeZone tz = TimeZone.getTimeZone("Asia/Makassar");
-            try { tz = TimeZone.getTimeZone(new JSONObject(Prefs.jadwal(c)).optString("zona", "Asia/Makassar")); } catch (Exception ignored) {}
-            t = berikutnya("00:10", tz);
+            t = System.currentTimeMillis() + 3 * 3600 * 1000L;
         }
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, kirimKe(c, 200, ACTION_REFRESH, 0));
+    }
+
+    // ------------------------------------------------------------------
+    // Notifikasi melayang (petugas, kegiatan, informasi)
+    // ------------------------------------------------------------------
+    private static long jamMillis(String hhmm, TimeZone tz, boolean akhir) {
+        String[] p = hhmm.split(":");
+        Calendar k = Calendar.getInstance(tz);
+        k.set(Calendar.HOUR_OF_DAY, Integer.parseInt(p[0].trim()));
+        k.set(Calendar.MINUTE, Integer.parseInt(p[1].trim()));
+        k.set(Calendar.SECOND, akhir ? 59 : 0);
+        k.set(Calendar.MILLISECOND, 0);
+        return k.getTimeInMillis();
+    }
+
+    /** Ambil daftar notifikasi dari server. null bila sukses, atau pesan galat. */
+    static String segarkanNotif(Context c) {
+        try {
+            String isi = Http.teks(alamatApi(Prefs.urlApi(c), "notifapi"));
+            if (!isi.trim().startsWith("{")) return "Server belum mendukung notifikasi. Perbarui server ke v1.80.0, lalu deploy ulang.";
+            JSONObject o = new JSONObject(isi);
+            JSONArray a = o.optJSONArray("item");
+            Prefs.setNotifData(c, (a == null ? new JSONArray() : a).toString(), o.optString("zona", "Asia/Makassar"));
+            jadwalkanNotif(c);
+            return null;
+        } catch (Exception e) {
+            return e.getMessage() == null ? e.toString() : e.getMessage();
+        }
+    }
+
+    /** Tampilkan notifikasi yang waktunya sudah tiba (sekali saja) dan pasang alarm untuk yang belum. */
+    static void jadwalkanNotif(Context c) {
+        try {
+            AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+            JSONArray a = new JSONArray(Prefs.notifItems(c));
+            TimeZone tz = TimeZone.getTimeZone(Prefs.notifZona(c));
+            long sekarang = System.currentTimeMillis();
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject it = a.getJSONObject(i);
+                String id = it.getString("id");
+                String jam = it.optString("jam", "00:00"), sampai = it.optString("sampai", "23:59");
+                if (!Notif.aktif(c, it.optString("kat")) || Prefs.sudahTampil(c, id)) continue;
+                long t = jamMillis(jam, tz, false), batas = jamMillis(sampai, tz, true);
+                if (sekarang > batas) continue;
+                if (t <= sekarang) {
+                    Prefs.tandaiTampil(c, id);
+                    Notif.tampilkan(c, id, it.optString("judul"), it.optString("isi"));
+                } else if (am != null) {
+                    Intent in = new Intent(c, AdzanReceiver.class).setAction(ACTION_INFO)
+                        .setData(android.net.Uri.parse("notif://" + id)).putExtra("id", id);
+                    PendingIntent pi = PendingIntent.getBroadcast(c, id.hashCode(), in, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi);
+                }
+            }
+        } catch (Exception ignored) {}
+    }
+
+    /** Dipanggil alarm: tampilkan satu notifikasi bila masih berlaku dan belum pernah tampil. */
+    static void tampilkanDariAlarm(Context c, String id) {
+        try {
+            JSONArray a = new JSONArray(Prefs.notifItems(c));
+            TimeZone tz = TimeZone.getTimeZone(Prefs.notifZona(c));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject it = a.getJSONObject(i);
+                if (!id.equals(it.optString("id"))) continue;
+                if (!Notif.aktif(c, it.optString("kat")) || Prefs.sudahTampil(c, id)) return;
+                if (System.currentTimeMillis() > jamMillis(it.optString("sampai", "23:59"), tz, true)) return;
+                Prefs.tandaiTampil(c, id);
+                Notif.tampilkan(c, id, it.optString("judul"), it.optString("isi"));
+                return;
+            }
+        } catch (Exception ignored) {}
     }
 
     /** Ambil data, pasang alarm, jadwalkan pengambilan berikutnya. Jalankan di thread latar. */
     static String semua(Context c) {
         String galat = segarkan(c);
+        String galatNotif = segarkanNotif(c);
         pasang(c);
-        pasangRefresh(c, galat != null);   // gagal: coba lagi 30 menit; sukses: besok 00:10
-        return galat;
+        pasangRefresh(c, galat != null);   // gagal: coba lagi 30 menit; sukses: 3 jam lagi
+        return galat != null ? galat : galatNotif;
     }
 }

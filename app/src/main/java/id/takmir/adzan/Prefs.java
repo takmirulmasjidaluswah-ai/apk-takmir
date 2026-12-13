@@ -65,6 +65,32 @@ final class Prefs {
         return f.exists() && f.length() > 10 * 1024 ? f : null;
     }
 
+    // ---- Notifikasi melayang ----
+    static boolean notifKat(Context c, String grup) { return sp(c).getBoolean("nk_" + grup, true); }
+    static void setNotifKat(Context c, String grup, boolean v) { sp(c).edit().putBoolean("nk_" + grup, v).apply(); }
+    static String notifItems(Context c) { return sp(c).getString("notifItems", "[]"); }
+    static String notifZona(Context c) { return sp(c).getString("notifZona", "Asia/Makassar"); }
+    static void setNotifData(Context c, String items, String zona) {
+        sp(c).edit().putString("notifItems", items).putString("notifZona", zona).apply();
+    }
+
+    /** Daftar id notifikasi yang sudah tampil (disimpan 30 hari) agar tidak muncul berulang. */
+    static boolean sudahTampil(Context c, String id) {
+        return ("\n" + sp(c).getString("tampil", "")).contains("\n" + id + "|");
+    }
+    static void tandaiTampil(Context c, String id) {
+        long batas = System.currentTimeMillis() - 30L * 24 * 3600 * 1000;
+        StringBuilder sb = new StringBuilder();
+        for (String baris : sp(c).getString("tampil", "").split("\n")) {
+            int k = baris.lastIndexOf('|');
+            if (k <= 0) continue;
+            try { if (Long.parseLong(baris.substring(k + 1)) < batas) continue; } catch (Exception e) { continue; }
+            sb.append(baris).append('\n');
+        }
+        sb.append(id).append('|').append(System.currentTimeMillis());
+        sp(c).edit().putString("tampil", sb.toString()).apply();
+    }
+
     static File folderAudio(Context c) {
         File d = new File(c.getFilesDir(), "audio");
         if (!d.exists()) d.mkdirs();

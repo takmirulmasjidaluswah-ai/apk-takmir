@@ -241,6 +241,31 @@ public class MainActivity extends Activity {
         });
         kol.addView(sm);
 
+        TextView tn = new TextView(this);
+        tn.setText("\nNotifikasi melayang:");
+        kol.addView(tn);
+        String[][] kat = {
+            {"JUMAT", "Petugas Shalat Jum'at & Idul Fitri/Adha"},
+            {"TARAWIH", "Petugas Shalat Tarawih"},
+            {"BUKAPUASA", "Pemberi buka puasa"},
+            {"KEGIATAN", "Informasi kegiatan"},
+            {"INFO", "Pengumuman & informasi penting"}};
+        for (final String[] k : kat) {
+            CheckBox ck = new CheckBox(this);
+            ck.setText(k[1]);
+            ck.setChecked(Prefs.notifKat(this, k[0]));
+            ck.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override public void onCheckedChanged(CompoundButton v, boolean c) {
+                    Prefs.setNotifKat(MainActivity.this, k[0], c);
+                    Penjadwal.jadwalkanNotif(MainActivity.this);
+                }
+            });
+            kol.addView(ck);
+        }
+        kol.addView(tombolDialog("Uji notifikasi", new Runnable() { @Override public void run() {
+            Notif.tampilkan(MainActivity.this, "uji-" + System.currentTimeMillis(), "Uji notifikasi",
+                "Notifikasi melayang berfungsi. Petugas, kegiatan, dan informasi masjid akan tampil seperti ini."); } }));
+
         kol.addView(tombolDialog("Muat ulang halaman", new Runnable() { @Override public void run() { web.reload(); } }));
         kol.addView(tombolDialog("Segarkan jadwal & audio", new Runnable() { @Override public void run() { segarkanLatar(true); } }));
         kol.addView(tombolDialog("Uji adzan sekarang", new Runnable() { @Override public void run() { ujiAdzan(); } }));
