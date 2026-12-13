@@ -240,6 +240,7 @@ public class MainActivity extends Activity {
         });
         kol.addView(sm);
 
+        kol.addView(tombolDialog("Muat ulang halaman", new Runnable() { @Override public void run() { web.reload(); } }));
         kol.addView(tombolDialog("Segarkan jadwal & audio", new Runnable() { @Override public void run() { segarkanLatar(true); } }));
         kol.addView(tombolDialog("Uji adzan sekarang", new Runnable() { @Override public void run() { ujiAdzan(); } }));
         kol.addView(tombolDialog("Uji shalawat tahrim", new Runnable() { @Override public void run() { ujiShalawat(); } }));
