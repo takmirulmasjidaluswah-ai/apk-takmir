@@ -17,6 +17,12 @@ public class AdzanReceiver extends BroadcastReceiver {
             try {
                 if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(s); else ctx.startService(s);
             } catch (Exception ignored) {}
+        } else if (Penjadwal.ACTION_SHALAWAT.equals(aksi)) {
+            int idx = intent.getIntExtra("idx", 0);
+            Intent s = new Intent(ctx, AdzanService.class).putExtra("idx", idx).putExtra("shalawat", true);
+            try {
+                if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(s); else ctx.startService(s);
+            } catch (Exception ignored) {}
         } else if (Penjadwal.ACTION_REFRESH.equals(aksi)) {
             final PendingResult hasil = goAsync();
             new Thread(new Runnable() {

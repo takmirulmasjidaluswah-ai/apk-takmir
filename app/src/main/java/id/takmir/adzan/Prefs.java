@@ -40,6 +40,21 @@ final class Prefs {
             .putString("berkasSubuh", subuh == null ? "" : subuh).apply();
     }
 
+    static boolean shalawatAktif(Context c) { return sp(c).getBoolean("shalawatAktif", true); }
+    static void setShalawatAktif(Context c, boolean v) { sp(c).edit().putBoolean("shalawatAktif", v).apply(); }
+    static int shalawatMenit(Context c) { return sp(c).getInt("shalawatMenit", 5); }
+    static void setShalawatMenit(Context c, int v) { sp(c).edit().putInt("shalawatMenit", Math.max(1, Math.min(30, v))).apply(); }
+    static String berkasShalawat(Context c) { return sp(c).getString("berkasShalawat", ""); }
+    static void setBerkasShalawat(Context c, String v) { sp(c).edit().putString("berkasShalawat", v == null ? "" : v).apply(); }
+
+    /** Berkas shalawat tahrim; null bila belum diunduh. */
+    static File fileShalawat(Context c) {
+        String n = berkasShalawat(c);
+        if (n.isEmpty()) return null;
+        File f = new File(folderAudio(c), n);
+        return f.exists() && f.length() > 10 * 1024 ? f : null;
+    }
+
     static File folderAudio(Context c) {
         File d = new File(c.getFilesDir(), "audio");
         if (!d.exists()) d.mkdirs();

@@ -19,6 +19,7 @@ final class Penjadwal {
     static final String[] KUNCI = {"SUBUH", "DZUHUR", "ASHAR", "MAGHRIB", "ISYA"};
     static final String[] LABEL = {"Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya"};
     static final String ACTION_ADZAN = "id.takmir.adzan.ADZAN";
+    static final String ACTION_SHALAWAT = "id.takmir.adzan.SHALAWAT";
     static final String ACTION_REFRESH = "id.takmir.adzan.REFRESH";
 
     static String alamatApi(String dasar) {
@@ -37,23 +38,29 @@ final class Penjadwal {
             Prefs.setJadwal(c, isi);
 
             String adzan = "", subuh = "";
+            JSONObject fAdzan = null, fSubuh = null, fTahrim = null, fShalawat = null;
             JSONArray a = o.optJSONArray("audio");
             String galatAudio = null;
             if (a != null) {
                 for (int i = 0; i < a.length(); i++) {
                     JSONObject f = a.getJSONObject(i);
                     String jenis = f.optString("jenis");
-                    boolean sub = "ADZAN_SUBUH".equals(jenis);
-                    if (sub ? !subuh.isEmpty() : !adzan.isEmpty()) continue;   // ambil yang pertama saja
-                    try {
-                        String nama = pastikanAudio(c, f.getString("id"), f.optLong("bytes", 0));
-                        if (sub) subuh = nama; else adzan = nama;
-                    } catch (Exception e) {
-                        galatAudio = "Audio gagal diunduh: " + e.getMessage();
+                    if ("ADZAN_SUBUH".equals(jenis)) { if (fSubuh == null) fSubuh = f; }
+                    else if ("ADZAN".equals(jenis)) { if (fAdzan == null) fAdzan = f; }
+                    else if ("SHALAWAT".equals(jenis)) {
+                        if (f.optString("nama").toLowerCase().matches(".*(tahrim|tarhim|tarkhim|tahrem).*")) { if (fTahrim == null) fTahrim = f; }
+                        else if (fShalawat == null) fShalawat = f;
                     }
                 }
             }
+            JSONObject fPilihShalawat = fTahrim != null ? fTahrim : fShalawat;
+            try { if (fAdzan != null) adzan = pastikanAudio(c, fAdzan.getString("id"), fAdzan.optLong("bytes", 0)); }
+            catch (Exception e) { galatAudio = "Audio adzan gagal diunduh: " + e.getMessage(); }
+            try { if (fSubuh != null) subuh = pastikanAudio(c, fSubuh.getString("id"), fSubuh.optLong("bytes", 0)); }
+            catch (Exception e) { galatAudio = "Audio Subuh gagal diunduh: " + e.getMessage(); }
             if (!adzan.isEmpty() || !subuh.isEmpty()) Prefs.setBerkas(c, adzan, subuh);
+            try { if (fPilihShalawat != null) Prefs.setBerkasShalawat(c, pastikanAudio(c, fPilihShalawat.getString("id"), fPilihShalawat.optLong("bytes", 0))); }
+            catch (Exception e) { galatAudio = "Shalawat gagal diunduh: " + e.getMessage(); }
             return galatAudio;
         } catch (Exception e) {
             return e.getMessage() == null ? e.toString() : e.getMessage();
@@ -118,9 +125,18 @@ final class Penjadwal {
             for (int i = 0; i < KUNCI.length; i++) {
                 PendingIntent pi = kirimKe(c, 100 + i, ACTION_ADZAN, i);
                 String j = jam.optString(KUNCI[i], "");
-                if (!Prefs.aktif(c, i) || !j.matches("\\d{1,2}:\\d{2}")) { am.cancel(pi); continue; }
+                if (!Prefs.aktif(c, i) || !j.matches("\\d{1,2}:\\d{2}")) { am.cancel(pi); am.cancel(kirimKe(c, 300 + i, ACTION_SHALAWAT, i)); continue; }
                 long t = berikutnya(j, tz);
                 am.setAlarmClock(new AlarmManager.AlarmClockInfo(t, buka), pi);
+
+                // Shalawat tahrim beberapa menit sebelum adzan (hanya bila masih di depan waktu sekarang)
+                PendingIntent ps = kirimKe(c, 300 + i, ACTION_SHALAWAT, i);
+                long ts = t - Prefs.shalawatMenit(c) * 60000L;
+                if (Prefs.shalawatAktif(c) && Prefs.fileShalawat(c) != null && ts > System.currentTimeMillis()) {
+                    am.setAlarmClock(new AlarmManager.AlarmClockInfo(ts, buka), ps);
+                } else {
+                    am.cancel(ps);
+                }
             }
         } catch (Exception ignored) {}
     }

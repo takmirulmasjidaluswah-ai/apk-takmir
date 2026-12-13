@@ -36,10 +36,13 @@ public class AdzanService extends Service {
         }
         int idx = intent == null ? 0 : intent.getIntExtra("idx", 0);
         if (idx < 0 || idx >= Penjadwal.LABEL.length) idx = 0;
-        String judul = intent != null && intent.getBooleanExtra("uji", false)
-            ? "Uji adzan" : "Waktunya adzan " + Penjadwal.LABEL[idx];
+        boolean shalawat = intent != null && intent.getBooleanExtra("shalawat", false);
+        boolean uji = intent != null && intent.getBooleanExtra("uji", false);
+        String judul = shalawat
+            ? (uji ? "Uji shalawat tahrim" : "Shalawat tahrim menjelang adzan " + Penjadwal.LABEL[idx])
+            : (uji ? "Uji adzan" : "Waktunya adzan " + Penjadwal.LABEL[idx]);
         tampilkanNotifikasi(judul);
-        putar(idx);
+        if (shalawat) putarShalawat(); else putar(idx);
         return START_NOT_STICKY;
     }
 
@@ -69,6 +72,33 @@ public class AdzanService extends Service {
             startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
         } else {
             startForeground(NOTIF_ID, n);
+        }
+    }
+
+    private void putarShalawat() {
+        berhenti();
+        File f = Prefs.fileShalawat(this);
+        if (f == null) { stopSelf(); return; }
+        try {
+            mp = new MediaPlayer();
+            mp.setAudioAttributes(new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+            mp.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
+            mp.setDataSource(f.getAbsolutePath());
+            float v = Prefs.volume(this) / 100f;
+            mp.setVolume(v, v);
+            mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
+                @Override public void onCompletion(MediaPlayer m) { berhenti(); stopSelf(); }
+            });
+            mp.setOnErrorListener(new MediaPlayer.OnErrorListener() {
+                @Override public boolean onError(MediaPlayer m, int what, int extra) { berhenti(); stopSelf(); return true; }
+            });
+            mp.prepare();
+            mp.start();
+        } catch (Exception e) {
+            berhenti();
+            stopSelf();
         }
     }
 

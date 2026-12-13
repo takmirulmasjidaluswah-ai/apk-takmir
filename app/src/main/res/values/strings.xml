@@ -2,4 +2,6 @@
     <string name="app_name">Adzan Takmir</string>
     <!-- Alamat web app Apps Script (berakhiran /exec). Ubah di sini bila alamat berubah. -->
     <string name="url_default" translatable="false">https://script.google.com/macros/s/AKfycbzhktb2wUci45VdK0qhbKqzBBb47XyBc12isTSBkWIp0EuvqbTMcL1Xci4_CAPuECI/exec</string>
+    <string name="sc_pengaturan">Pengaturan adzan</string>
+    <string name="sc_pengaturan_panjang">Pengaturan adzan dan shalawat</string>
 </resources>

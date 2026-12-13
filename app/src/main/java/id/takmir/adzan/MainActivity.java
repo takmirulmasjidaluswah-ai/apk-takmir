@@ -45,38 +45,22 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        LinearLayout akar = new LinearLayout(this);
-        akar.setOrientation(LinearLayout.VERTICAL);
-
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(0xFF0F6B3F);
-        int p = dp(10);
-        bar.setPadding(p, dp(6), p, dp(6));
-        TextView judul = new TextView(this);
-        judul.setText("Adzan Takmir");
-        judul.setTextColor(0xFFFFFFFF);
-        judul.setTextSize(16);
-        bar.addView(judul, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Button tombol = new Button(this);
-        tombol.setText("⏰ Adzan");
-        tombol.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { dialogAdzan(); }
-        });
-        bar.addView(tombol, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        akar.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
+        // Tanpa bar judul: tampilan web memenuhi layar dan menyatu dengan aplikasi.
+        getWindow().setStatusBarColor(0xFF0F5D6A);
         web = new WebView(this);
-        akar.addView(web, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        setContentView(akar);
+        setContentView(web);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        s.setUserAgentString(s.getUserAgentString() + " AdzanTakmirApp/1.3");   // dikenali web untuk menyembunyikan lonceng
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                if ("adzantakmir".equals(r.getUrl().getScheme())) {   // tautan dari halaman web: adzantakmir://pengaturan
+                    ui.post(new Runnable() { @Override public void run() { dialogAdzan(); } });
+                    return true;
+                }
                 if (!r.isForMainFrame()) return false;
                 String h = r.getUrl().getHost() == null ? "" : r.getUrl().getHost();
                 if (h.endsWith("google.com") || h.endsWith("googleusercontent.com")) return false;
@@ -114,6 +98,21 @@ public class MainActivity extends Activity {
         } else {
             web.loadUrl(Prefs.url(this));
             segarkanLatar(false);
+        }
+        bukaPengaturanBilaDiminta(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        bukaPengaturanBilaDiminta(i);
+    }
+
+    /** Jalan pintas peluncur (tekan lama ikon aplikasi) membuka pengaturan adzan. */
+    private void bukaPengaturanBilaDiminta(Intent i) {
+        if (i != null && "id.takmir.adzan.PENGATURAN".equals(i.getAction())) {
+            ui.post(new Runnable() { @Override public void run() { dialogAdzan(); } });
         }
     }
 
@@ -169,6 +168,7 @@ public class MainActivity extends Activity {
             sb.append("Diperbarui: ").append(DateFormat.getDateTimeInstance().format(new Date(Prefs.jadwalWaktu(this)))).append("\n");
         } catch (Exception e) { return "Data jadwal rusak. Tekan Segarkan."; }
         sb.append("Audio adzan: ").append(Prefs.fileUntuk(this, 1) != null ? "siap (tersimpan di HP)" : "belum diunduh, memakai nada bawaan").append("\n");
+        sb.append("Shalawat tahrim: ").append(Prefs.fileShalawat(this) != null ? "siap" : "belum ada audio (unggah berkas bernama \"tahrim\" di folder audio)").append("\n");
         sb.append("Audio Subuh: ").append(Prefs.fileUntuk(this, 0) != null && !Prefs.berkasSubuh(this).isEmpty() ? "siap" : "memakai audio adzan biasa");
         return sb.toString();
     }
@@ -214,8 +214,35 @@ public class MainActivity extends Activity {
         });
         kol.addView(sb);
 
+        CheckBox cs = new CheckBox(this);
+        cs.setText("Putar shalawat tahrim sebelum adzan");
+        cs.setChecked(Prefs.shalawatAktif(this));
+        cs.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(CompoundButton v, boolean c) {
+                Prefs.setShalawatAktif(MainActivity.this, c);
+                Penjadwal.pasang(MainActivity.this);
+            }
+        });
+        kol.addView(cs);
+        final TextView tvMenit = new TextView(this);
+        tvMenit.setText("Mulai " + Prefs.shalawatMenit(this) + " menit sebelum adzan");
+        kol.addView(tvMenit);
+        SeekBar sm = new SeekBar(this);
+        sm.setMax(29);                                   // 1..30 menit
+        sm.setProgress(Prefs.shalawatMenit(this) - 1);
+        sm.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s2, int v, boolean u) { tvMenit.setText("Mulai " + (v + 1) + " menit sebelum adzan"); }
+            @Override public void onStartTrackingTouch(SeekBar s2) {}
+            @Override public void onStopTrackingTouch(SeekBar s2) {
+                Prefs.setShalawatMenit(MainActivity.this, s2.getProgress() + 1);
+                Penjadwal.pasang(MainActivity.this);
+            }
+        });
+        kol.addView(sm);
+
         kol.addView(tombolDialog("Segarkan jadwal & audio", new Runnable() { @Override public void run() { segarkanLatar(true); } }));
         kol.addView(tombolDialog("Uji adzan sekarang", new Runnable() { @Override public void run() { ujiAdzan(); } }));
+        kol.addView(tombolDialog("Uji shalawat tahrim", new Runnable() { @Override public void run() { ujiShalawat(); } }));
         kol.addView(tombolDialog("Hentikan adzan", new Runnable() { @Override public void run() {
             startService(new Intent(MainActivity.this, AdzanService.class).setAction(AdzanService.ACTION_STOP)); } }));
         kol.addView(tombolDialog("Izinkan berjalan di latar belakang", new Runnable() { @Override public void run() { izinBaterai(); } }));
@@ -238,6 +265,13 @@ public class MainActivity extends Activity {
         Intent s = new Intent(this, AdzanService.class).putExtra("idx", 1).putExtra("uji", true);
         try {
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(s); else startService(s);
+        } catch (Exception e) { Toast.makeText(this, "Gagal memulai: " + e.getMessage(), Toast.LENGTH_LONG).show(); }
+    }
+
+    private void ujiShalawat() {
+        Intent s2 = new Intent(this, AdzanService.class).putExtra("idx", 1).putExtra("shalawat", true).putExtra("uji", true);
+        try {
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(s2); else startService(s2);
         } catch (Exception e) { Toast.makeText(this, "Gagal memulai: " + e.getMessage(), Toast.LENGTH_LONG).show(); }
     }
 

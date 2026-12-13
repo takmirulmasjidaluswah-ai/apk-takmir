@@ -38,7 +38,8 @@ Setelah selesai, unduh `adzan-takmir-apk` dari bagian Artifacts.
 Catatan: menu Build > Generate APKs kadang abu-abu di Android Studio versi baru; cara A atau B tidak bergantung pada menu itu.
 
 ## Pemakaian pertama di HP
-1. Buka aplikasi, tempel alamat web app yang berakhiran `/exec`, tekan Simpan.
+1. Alamat web app sudah tertanam di aplikasi (`app/src/main/res/values/strings.xml`, nama `url_default`).
+   Bila alamat berubah, ubah di berkas itu lalu bangun ulang APK. Atau ganti lewat tombol Adzan > Ganti alamat aplikasi.
 2. Ketuk tombol "Adzan" di bar atas:
    - "Segarkan jadwal & audio" mengunduh audio (butuh internet sekali).
    - "Uji adzan sekarang" memeriksa suara.
@@ -58,3 +59,11 @@ Catatan: menu Build > Generate APKs kadang abu-abu di Android Studio versi baru;
 - Proyek ini belum pernah dikompilasi atau dijalankan di perangkat nyata oleh penyusunnya.
   Bila Android Studio menampilkan galat, kirim teksnya agar diperbaiki.
 - APK yang dihasilkan bertanda tangan debug (cukup untuk dipasang langsung, bukan untuk Play Store).
+
+## Catatan pembaruan
+- v1.2: ikon memakai logo Masjid Al Uswah, alamat bawaan tertanam.
+- v1.3: bar judul dihapus (tampilan menyatu dengan aplikasi), lonceng web disembunyikan, pengaturan adzan dibuka dari tautan "Pengaturan adzan" di kartu jadwal shalat atau tekan lama ikon aplikasi, shalawat tahrim sebelum adzan (butuh server v1.79.0).
+
+## Shalawat tahrim
+Unggah berkas audio shalawat tahrim ke folder audio (Pengaturan TV) dengan nama memuat "tahrim" atau "tarhim" (jenisnya Shalawat). Aplikasi memilih berkas itu, atau shalawat pertama bila tidak ada yang bernama tahrim. Waktunya diatur di Pengaturan adzan (1–30 menit sebelum adzan).
+- APK dari GitHub ditandatangani kunci debug yang berbeda tiap pembangunan. Hapus (uninstall) aplikasi lama sebelum memasang yang baru, kalau tidak pemasangan gagal.
