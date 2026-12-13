@@ -1,1 +1,60 @@
-# apk-takmir
+# Adzan Takmir (Android)
+
+Aplikasi ini membuka web aplikasi takmir Anda (WebView) dan memutar audio adzan
+saat masuk waktu shalat, walau layar mati atau aplikasi ditutup.
+Jadwal dan audio diambil dari server Apps Script (halaman `?page=adzanapi`).
+
+## Sebelum membangun APK
+1. Pasang pembaruan server v1.78.0: tambahkan `AdzanApi.gs`, timpa `Code.gs`,
+   `Kelengkapan.gs`, `Versi.gs`, lalu deploy versi baru.
+2. Pastikan di menu Pengaturan TV sudah ada berkas audio adzan di folder audio.
+   Berkas yang namanya memuat "adzan" atau "azan" dipakai. Yang memuat "subuh"
+   dipakai khusus Subuh. Contoh: `Adzan Makkah.mp3`, `Adzan Subuh Madinah.mp3`.
+3. Tes alamat ini di browser: `<URL /exec Anda>?page=adzanapi`
+   Harus tampil data jadwal dan daftar audio (JSON).
+
+## Membangun APK (paling mudah)
+Pilih salah satu:
+
+**A. Tombol Run "Bangun APK" (Android Studio)**
+1. Buka folder proyek ini (File > Open), tunggu Gradle sync selesai.
+2. Di bilah atas, daftar di sebelah tombol Run (segitiga hijau) berisi **Bangun APK**.
+   Pilih itu, lalu tekan tombol Run. Tidak perlu HP tersambung.
+3. Bila daftar kosong: Run > Edit Configurations > + > Gradle, isi Run dengan
+   `assembleDebug`, lalu OK dan Run.
+4. Hasil: `app/build/outputs/apk/debug/app-debug.apk`
+   (klik kanan berkas > Show in Explorer / Reveal in Finder).
+
+**B. Terminal (Android Studio: View > Tool Windows > Terminal)**
+- Windows: `gradlew.bat assembleDebug`
+- Mac/Linux: `./gradlew assembleDebug`
+Bila galat tentang SDK, buat berkas `local.properties` berisi
+`sdk.dir=C\:\\Users\\NAMA\\AppData\\Local\\Android\\Sdk` (sesuaikan lokasi SDK Anda; Android Studio biasanya membuatnya sendiri).
+
+**C. Tanpa Android Studio (GitHub)**
+Unggah isi folder ini ke repositori GitHub baru. Buka tab Actions > "Bangun APK" > Run workflow.
+Setelah selesai, unduh `adzan-takmir-apk` dari bagian Artifacts.
+
+Catatan: menu Build > Generate APKs kadang abu-abu di Android Studio versi baru; cara A atau B tidak bergantung pada menu itu.
+
+## Pemakaian pertama di HP
+1. Buka aplikasi, tempel alamat web app yang berakhiran `/exec`, tekan Simpan.
+2. Ketuk tombol "Adzan" di bar atas:
+   - "Segarkan jadwal & audio" mengunduh audio (butuh internet sekali).
+   - "Uji adzan sekarang" memeriksa suara.
+   - "Izinkan berjalan di latar belakang" disarankan (HP Xiaomi, Oppo, Vivo, Samsung
+     sering mematikan aplikasi latar; aktifkan juga "Mulai otomatis" di pengaturan HP).
+3. Izinkan notifikasi saat diminta.
+
+## Cara kerja singkat
+- Jadwal diambil tiap hari pukul 00:10 dan saat aplikasi dibuka atau HP menyala.
+  Bila gagal, dicoba lagi 30 menit kemudian. Alarm tetap berjalan dari jadwal terakhir.
+- Alarm memakai `setAlarmClock` (tepat waktu, tahan mode hemat daya).
+  Karena itu ikon jam alarm tampil di bilah status HP.
+- Suara diputar lewat volume media, jadi mengikuti mode senyap media.
+- Tanpa dependensi tambahan: hanya API bawaan Android (minSdk 24 = Android 7).
+
+## Keterbatasan
+- Proyek ini belum pernah dikompilasi atau dijalankan di perangkat nyata oleh penyusunnya.
+  Bila Android Studio menampilkan galat, kirim teksnya agar diperbaiki.
+- APK yang dihasilkan bertanda tangan debug (cukup untuk dipasang langsung, bukan untuk Play Store).

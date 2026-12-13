@@ -1,0 +1,150 @@
+package id.takmir.adzan;
+
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.util.Calendar;
+import java.util.TimeZone;
+
+/** Mengambil jadwal dari server dan memasang alarm adzan di perangkat. */
+final class Penjadwal {
+    private Penjadwal() {}
+
+    static final String[] KUNCI = {"SUBUH", "DZUHUR", "ASHAR", "MAGHRIB", "ISYA"};
+    static final String[] LABEL = {"Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya"};
+    static final String ACTION_ADZAN = "id.takmir.adzan.ADZAN";
+    static final String ACTION_REFRESH = "id.takmir.adzan.REFRESH";
+
+    static String alamatApi(String dasar) {
+        String d = dasar.trim();
+        return d + (d.contains("?") ? "&" : "?") + "page=adzanapi";
+    }
+
+    /** Ambil jadwal + audio dari server. Mengembalikan null bila sukses, atau pesan galat. */
+    static String segarkan(Context c) {
+        try {
+            String dasar = Prefs.url(c);
+            if (dasar.isEmpty()) return "Alamat aplikasi belum diisi.";
+            String isi = Http.teks(alamatApi(dasar));
+            JSONObject o = new JSONObject(isi);
+            if (!o.optBoolean("tersedia", false)) return "Jadwal shalat hari ini belum tersedia di server.";
+            Prefs.setJadwal(c, isi);
+
+            String adzan = "", subuh = "";
+            JSONArray a = o.optJSONArray("audio");
+            String galatAudio = null;
+            if (a != null) {
+                for (int i = 0; i < a.length(); i++) {
+                    JSONObject f = a.getJSONObject(i);
+                    String jenis = f.optString("jenis");
+                    boolean sub = "ADZAN_SUBUH".equals(jenis);
+                    if (sub ? !subuh.isEmpty() : !adzan.isEmpty()) continue;   // ambil yang pertama saja
+                    try {
+                        String nama = pastikanAudio(c, f.getString("id"), f.optLong("bytes", 0));
+                        if (sub) subuh = nama; else adzan = nama;
+                    } catch (Exception e) {
+                        galatAudio = "Audio gagal diunduh: " + e.getMessage();
+                    }
+                }
+            }
+            if (!adzan.isEmpty() || !subuh.isEmpty()) Prefs.setBerkas(c, adzan, subuh);
+            return galatAudio;
+        } catch (Exception e) {
+            return e.getMessage() == null ? e.toString() : e.getMessage();
+        }
+    }
+
+    private static String pastikanAudio(Context c, String id, long bytes) throws Exception {
+        if (!id.matches("[A-Za-z0-9_-]{10,80}")) throw new Exception("ID audio tidak valid.");
+        String nama = id + "_" + bytes + ".mp3";
+        File tujuan = new File(Prefs.folderAudio(c), nama);
+        if (tujuan.exists() && tujuan.length() > 10 * 1024) return nama;
+        String[] sumber = {
+            "https://drive.usercontent.google.com/download?id=" + id + "&export=download&confirm=t",
+            "https://drive.google.com/uc?export=download&id=" + id
+        };
+        Exception terakhir = null;
+        for (String s : sumber) {
+            try {
+                Http.berkas(s, tujuan);
+                if (tujuan.length() > 10 * 1024) {
+                    File[] semua = Prefs.folderAudio(c).listFiles();
+                    if (semua != null) for (File f : semua) if (f.getName().startsWith(id + "_") && !f.getName().equals(nama)) f.delete();
+                    return nama;
+                }
+                tujuan.delete();
+                terakhir = new Exception("Berkas audio terlalu kecil.");
+            } catch (Exception e) { terakhir = e; }
+        }
+        throw terakhir == null ? new Exception("tidak diketahui") : terakhir;
+    }
+
+    /** Waktu (ms) kejadian berikutnya untuk "HH:mm" pada zona tertentu. */
+    static long berikutnya(String jam, TimeZone tz) {
+        String[] p = jam.split(":");
+        int h = Integer.parseInt(p[0].trim()), m = Integer.parseInt(p[1].trim());
+        Calendar k = Calendar.getInstance(tz);
+        long sekarang = k.getTimeInMillis();
+        k.set(Calendar.HOUR_OF_DAY, h);
+        k.set(Calendar.MINUTE, m);
+        k.set(Calendar.SECOND, 0);
+        k.set(Calendar.MILLISECOND, 0);
+        if (k.getTimeInMillis() <= sekarang) k.add(Calendar.DAY_OF_MONTH, 1);
+        return k.getTimeInMillis();
+    }
+
+    private static PendingIntent kirimKe(Context c, int kode, String aksi, int idx) {
+        Intent i = new Intent(c, AdzanReceiver.class).setAction(aksi).putExtra("idx", idx);
+        return PendingIntent.getBroadcast(c, kode, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** Pasang alarm untuk kejadian berikutnya tiap waktu shalat, berdasarkan jadwal tersimpan. */
+    static void pasang(Context c) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        try {
+            String isi = Prefs.jadwal(c);
+            if (isi.isEmpty() || am == null) return;
+            JSONObject o = new JSONObject(isi);
+            TimeZone tz = TimeZone.getTimeZone(o.optString("zona", "Asia/Makassar"));
+            JSONObject jam = o.getJSONObject("jam");
+            PendingIntent buka = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            for (int i = 0; i < KUNCI.length; i++) {
+                PendingIntent pi = kirimKe(c, 100 + i, ACTION_ADZAN, i);
+                String j = jam.optString(KUNCI[i], "");
+                if (!Prefs.aktif(c, i) || !j.matches("\\d{1,2}:\\d{2}")) { am.cancel(pi); continue; }
+                long t = berikutnya(j, tz);
+                am.setAlarmClock(new AlarmManager.AlarmClockInfo(t, buka), pi);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    /** Alarm pengambilan data berikutnya: lewat tengah malam (00:10) atau coba ulang 30 menit lagi. */
+    static void pasangRefresh(Context c, boolean cobaLagi) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        long t;
+        if (cobaLagi) {
+            t = System.currentTimeMillis() + 30 * 60 * 1000L;
+        } else {
+            TimeZone tz = TimeZone.getTimeZone("Asia/Makassar");
+            try { tz = TimeZone.getTimeZone(new JSONObject(Prefs.jadwal(c)).optString("zona", "Asia/Makassar")); } catch (Exception ignored) {}
+            t = berikutnya("00:10", tz);
+        }
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, kirimKe(c, 200, ACTION_REFRESH, 0));
+    }
+
+    /** Ambil data, pasang alarm, jadwalkan pengambilan berikutnya. Jalankan di thread latar. */
+    static String semua(Context c) {
+        String galat = segarkan(c);
+        pasang(c);
+        pasangRefresh(c, galat != null);   // gagal: coba lagi 30 menit; sukses: besok 00:10
+        return galat;
+    }
+}
