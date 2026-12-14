@@ -47,3 +47,8 @@ Rilis di repositori Privat hanya bisa diunduh oleh yang login GitHub, dan aplika
 - Nomor versi naik otomatis (1.6.1, 1.6.2, dst.). Untuk mengganti angka dasarnya, ubah `versiDasar` di `gradle.properties`.
 - Setiap unggahan ke cabang utama memicu pembangunan dan membuat rilis baru. Unggah seperlunya.
 - Spanduk "Versi baru" hanya bekerja untuk APK yang dibangun lewat GitHub. APK yang dibangun di Android Studio tidak tahu nama repositorinya.
+
+## Mengambil APK (bukan zip)
+APK tidak lagi diunggah sebagai Artifacts (GitHub selalu membungkus Artifacts menjadi zip). APK hanya terbit di **Releases** sebagai berkas `.apk` biasa yang langsung bisa dipasang:
+`https://github.com/NAMA-AKUN/NAMA-REPO/releases/latest/download/Masjid-Al-Uswah.apk`
+Selama kunci tanda tangan (Secrets) tidak berubah, APK baru langsung menimpa aplikasi lama tanpa menghapusnya.
