@@ -13,39 +13,17 @@ final class Prefs {
         return c.getSharedPreferences("adzan", Context.MODE_PRIVATE);
     }
 
-    /** Halaman yang dibuka di aplikasi: pilihan pengguna, atau alamat bawaan (Google Sites) dari res/values/strings.xml. */
-    static String url(Context c) {
-        String v = sp(c).getString("url", "");
-        return v.isEmpty() ? c.getString(R.string.url_default).trim() : v;
-    }
+    /** Halaman yang dibuka di aplikasi: alamat bawaan dari res/values/strings.xml. */
+    static String url(Context c) { return c.getString(R.string.url_default).trim(); }
 
-    /** Alamat web app Apps Script untuk jadwal dan audio. Bila pengguna memasukkan alamat /exec sendiri, itu yang dipakai. */
-    static String urlApi(Context c) {
-        String v = sp(c).getString("url", "");
-        if (v.contains("script.google.com/macros")) {
-            int q = v.indexOf('?');
-            return q > 0 ? v.substring(0, q) : v;
-        }
-        return c.getString(R.string.url_api).trim();
-    }
-    static void setUrl(Context c, String v) { sp(c).edit().putString("url", v == null ? "" : v.trim()).apply(); }
+    /** Alamat web app Apps Script (tertanam di aplikasi, tidak bisa diganti pengguna). */
+    static String urlApi(Context c) { return c.getString(R.string.url_api).trim(); }
 
     static String jadwal(Context c) { return sp(c).getString("jadwal", ""); }
     static void setJadwal(Context c, String json) {
         sp(c).edit().putString("jadwal", json).putLong("jadwalWaktu", System.currentTimeMillis()).apply();
     }
     static long jadwalWaktu(Context c) { return sp(c).getLong("jadwalWaktu", 0L); }
-
-    // ---- Pilihan perangkat ini (tidak dibagikan ke perangkat lain) ----
-    /** Daftar audio adzan dari server (JSON: id, nama, jenis, bytes). */
-    static String daftarAudio(Context c) { return sp(c).getString("daftarAudio", "[]"); }
-    static void setDaftarAudio(Context c, String json) { sp(c).edit().putString("daftarAudio", json).apply(); }
-    /** ID audio pilihan pengguna untuk adzan biasa. Kosong = otomatis (dari server). */
-    static String pilihAdzan(Context c) { return sp(c).getString("pilihAdzan", ""); }
-    static void setPilihAdzan(Context c, String id) { sp(c).edit().putString("pilihAdzan", id == null ? "" : id).apply(); }
-    /** ID audio pilihan untuk adzan Subuh. Kosong = otomatis, "SAMA" = pakai audio adzan biasa. */
-    static String pilihSubuh(Context c) { return sp(c).getString("pilihSubuh", ""); }
-    static void setPilihSubuh(Context c, String id) { sp(c).edit().putString("pilihSubuh", id == null ? "" : id).apply(); }
 
     /** Hapus berkas audio yang tidak lagi dipakai (setelah pengguna mengganti pilihan). */
     static void bersihkanAudio(Context c) {
@@ -69,11 +47,12 @@ final class Prefs {
         sp(c).edit().putInt("updKode", kode).putString("updNama", nama).putLong("updWaktu", System.currentTimeMillis()).apply();
     }
 
-    // ---- Pengaturan dari SERVER (satu-satunya sumber; diubah pengurus di menu "Pengaturan Aplikasi") ----
+    // ---- Pengaturan dari halaman web "Notifikasi Adzan & Audio" (satu-satunya sumber; halaman mendorongnya lewat AdzanApp.terapkan) ----
     private static final String[] KUNCI_WAKTU = {"SUBUH", "DZUHUR", "ASHAR", "MAGHRIB", "ISYA"};
 
     static void setPengaturan(Context c, String json) { sp(c).edit().putString("pengaturanServer", json == null ? "" : json).apply(); }
     static boolean adaPengaturan(Context c) { return !sp(c).getString("pengaturanServer", "").isEmpty(); }
+    static org.json.JSONObject cfgObjek(Context c) { return adaPengaturan(c) ? cfg(c) : null; }
     private static org.json.JSONObject cfg(Context c) {
         try { String v = sp(c).getString("pengaturanServer", ""); if (!v.isEmpty()) return new org.json.JSONObject(v); } catch (Exception ignored) {}
         return new org.json.JSONObject();
@@ -90,7 +69,14 @@ final class Prefs {
     }
     static int shalawatMenit(Context c) {
         org.json.JSONObject s = cfg(c).optJSONObject("shalawat");
-        return Math.max(1, Math.min(30, s == null ? 5 : s.optInt("menit", 5)));
+        return Math.max(0, Math.min(120, s == null ? 5 : s.optInt("menit", 5)));
+    }
+    /** ID audio pilihan dari halaman pengaturan. Kosong = otomatis. */
+    static String pilihAdzan(Context c) { return cfg(c).optString("berkasAdzan", ""); }
+    static String pilihSubuh(Context c) { return cfg(c).optString("berkasSubuh", ""); }
+    static String pilihShalawat(Context c) {
+        org.json.JSONObject s = cfg(c).optJSONObject("shalawat");
+        return s == null ? "" : s.optString("berkas", "");
     }
     static boolean notifKat(Context c, String grup) {
         org.json.JSONObject n = cfg(c).optJSONObject("notif");

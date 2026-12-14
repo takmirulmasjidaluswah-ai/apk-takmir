@@ -39,7 +39,7 @@ Catatan: menu Build > Generate APKs kadang abu-abu di Android Studio versi baru;
 
 ## Pemakaian pertama di HP
 1. Alamat web app sudah tertanam di aplikasi (`app/src/main/res/values/strings.xml`, nama `url_default`).
-   Bila alamat berubah, ubah di berkas itu lalu bangun ulang APK. Atau ganti lewat tombol Adzan > Ganti alamat aplikasi.
+   Bila alamat berubah, ubah di berkas itu lalu bangun ulang APK. Alamat tidak bisa diganti dari dalam aplikasi.
 2. Ketuk tombol "Adzan" di bar atas:
    - "Segarkan jadwal & audio" mengunduh audio (butuh internet sekali).
    - "Uji adzan sekarang" memeriksa suara.
@@ -75,6 +75,13 @@ Unggah berkas audio shalawat tahrim ke folder audio (Pengaturan TV) dengan nama 
 
 ## Pembaruan v1.7 (lihat juga PETUNJUK-GITHUB.md)
 - Halaman langsung ke web app /exec (tanpa Google Sites); spanduk peringatan Apps Script disembunyikan di dalam aplikasi.
-- Spanduk "Versi baru tersedia" di bawah aplikasi dan tombol "Periksa pembaruan aplikasi" di dialog Adzan & notifikasi; tautan APK terbaru dari GitHub Releases.
+- Spanduk "Versi baru tersedia" di bawah aplikasi dan tombol "Periksa pembaruan" di halaman Notifikasi Adzan & Audio; tautan APK terbaru dari GitHub Releases.
 - APK ditandatangani kunci tetap (GitHub Secrets) dan versionCode naik otomatis, sehingga pembaruan menimpa aplikasi lama.
 - Ikon: logo masjid 60% dari kanvas ikon.
+
+## v1.8 - satu pengaturan
+- Semua pengaturan (adzan per waktu, volume, audio adzan dan Subuh, shalawat tahrim, lima jenis notifikasi, tema warna) ada di satu halaman web: Login > profil > **Notifikasi Adzan & Audio**. Menu "Pengaturan Aplikasi" dihapus.
+- Tombol **Adzan** di bilah bawah (dan tekan lama ikon aplikasi) membuka halaman itu. Dialog pengaturan di aplikasi dan **Ganti alamat** dihapus.
+- Halaman itu mendorong pengaturan ke aplikasi lewat jembatan JavaScript saat dibuka dan saat disimpan. Aplikasi memakai nilai terakhir yang diterima, jadi buka halaman itu sekali setelah memasang aplikasi.
+- Di aplikasi, halaman itu juga memuat kartu "Aplikasi Android": tombol navigasi, segarkan jadwal, uji adzan, uji shalawat, izin latar belakang, dan periksa pembaruan.
+- Pilihan audio kosong = otomatis (audio pertama dari server). Adzan Subuh kosong = sama dengan adzan umum.

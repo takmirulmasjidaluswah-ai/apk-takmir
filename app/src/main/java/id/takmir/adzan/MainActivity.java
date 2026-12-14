@@ -3,6 +3,7 @@ package id.takmir.adzan;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.net.Uri;
@@ -12,7 +13,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
-import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -23,20 +23,13 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Button;
-import android.widget.CheckBox;
-import android.widget.CompoundButton;
 import android.widget.FrameLayout;
-import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import org.json.JSONObject;
 
-import java.text.DateFormat;
-import java.util.Date;
 
 /** Membuka aplikasi web takmir di WebView + pengaturan adzan di perangkat. */
 public class MainActivity extends Activity {
@@ -86,10 +79,53 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);   // aplikasi Apps Script di dalam Google Sites
-        s.setUserAgentString(s.getUserAgentString() + " AdzanTakmirApp/1.7");   // dikenali web untuk menyembunyikan lonceng
+        s.setUserAgentString(s.getUserAgentString() + " AdzanTakmirApp/1.8");   // dikenali web untuk menyembunyikan lonceng
         web.addJavascriptInterface(new Object() {
             @JavascriptInterface public void pengaturan() {
-                ui.post(new Runnable() { @Override public void run() { dialogAdzan(); } });
+                ui.post(new Runnable() { @Override public void run() { bukaPengaturan(); } });
+            }
+            @JavascriptInterface public void terapkan(final String json) {
+                // Pengaturan dari halaman "Notifikasi Adzan & Audio": disimpan di perangkat dan dipakai alarm.
+                final Context ctx = getApplicationContext();
+                new Thread(new Runnable() { @Override public void run() {
+                    try {
+                        JSONObject baru = new JSONObject(json);
+                        JSONObject lama = Prefs.cfgObjek(ctx);
+                        if (lama != null && lama.toString().equals(baru.toString())) return;
+                        Prefs.setPengaturan(ctx, baru.toString());
+                        Penjadwal.semua(ctx);
+                    } catch (Exception ignored) {}
+                } }).start();
+            }
+            @JavascriptInterface public String navGet() {
+                try {
+                    return new JSONObject().put("tampil", Prefs.navTampil(MainActivity.this)).put("kembali", Prefs.navTombol(MainActivity.this, "kembali"))
+                        .put("beranda", Prefs.navTombol(MainActivity.this, "beranda")).put("menu", Prefs.navTombol(MainActivity.this, "menu")).toString();
+                } catch (Exception e) { return "{}"; }
+            }
+            @JavascriptInterface public void navSet(final String kunci, final boolean nilai) {
+                ui.post(new Runnable() { @Override public void run() {
+                    if ("tampil".equals(kunci)) Prefs.setNavTampil(MainActivity.this, nilai);
+                    else if ("kembali".equals(kunci) || "beranda".equals(kunci) || "menu".equals(kunci)) Prefs.setNavTombol(MainActivity.this, kunci, nilai);
+                    terapkanNav();
+                } });
+            }
+            @JavascriptInterface public String status() {
+                StringBuilder sb = new StringBuilder("Versi aplikasi: " + Update.namaTerpasang(MainActivity.this));
+                if (Update.adaUpdate(MainActivity.this)) sb.append(" (tersedia ").append(Prefs.namaTerbaru(MainActivity.this)).append(")");
+                try {
+                    String j = Prefs.jadwal(MainActivity.this);
+                    if (j.isEmpty()) sb.append("\nJadwal belum diambil.");
+                    else {
+                        JSONObject o = new JSONObject(j), jam = o.getJSONObject("jam");
+                        sb.append("\nJadwal ").append(o.optString("tanggal")).append(": ");
+                        for (int i = 0; i < Penjadwal.KUNCI.length; i++) sb.append(i > 0 ? ", " : "").append(Penjadwal.LABEL[i]).append(" ").append(jam.optString(Penjadwal.KUNCI[i], "-"));
+                    }
+                } catch (Exception ignored) {}
+                return sb.toString();
+            }
+            @JavascriptInterface public void aksi(final String nama) {
+                ui.post(new Runnable() { @Override public void run() { jalankanAksi(nama); } });
             }
             @JavascriptInterface public boolean adaUpdate() { return Update.adaUpdate(MainActivity.this); }
             @JavascriptInterface public String versi() { return Update.namaTerpasang(MainActivity.this); }
@@ -107,7 +143,7 @@ public class MainActivity extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 if ("adzantakmir".equals(r.getUrl().getScheme())) {   // tautan dari halaman web: adzantakmir://pengaturan
-                    ui.post(new Runnable() { @Override public void run() { dialogAdzan(); } });
+                    ui.post(new Runnable() { @Override public void run() { bukaPengaturan(); } });
                     return true;
                 }
                 if (!r.isForMainFrame()) return false;
@@ -142,12 +178,8 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         }
 
-        if (Prefs.url(this).isEmpty()) {
-            dialogAlamat(true);
-        } else {
-            web.loadUrl(Prefs.url(this));
-            segarkanLatar(false);
-        }
+        web.loadUrl(Prefs.url(this));
+        segarkanLatar(false);
         bukaPengaturanBilaDiminta(getIntent());
     }
 
@@ -161,8 +193,26 @@ public class MainActivity extends Activity {
     /** Jalan pintas peluncur (tekan lama ikon aplikasi) membuka pengaturan adzan. */
     private void bukaPengaturanBilaDiminta(Intent i) {
         if (i != null && "id.takmir.adzan.PENGATURAN".equals(i.getAction())) {
-            ui.post(new Runnable() { @Override public void run() { dialogAdzan(); } });
+            ui.post(new Runnable() { @Override public void run() { bukaPengaturan(); } });
         }
+    }
+
+    /** Pengaturan adzan, audio, notifikasi, dan tampilan ada di satu halaman web. */
+    private void bukaPengaturan() {
+        web.loadUrl(Prefs.urlApi(this) + "?page=notifadzan");
+    }
+
+    private void jalankanAksi(String nama) {
+        if ("segarkan".equals(nama)) segarkanLatar(true);
+        else if ("ujiDzuhur".equals(nama)) ujiAdzan(1);
+        else if ("ujiSubuh".equals(nama)) ujiAdzan(0);
+        else if ("ujiShalawat".equals(nama)) ujiShalawat();
+        else if ("ujiNotif".equals(nama)) Notif.tampilkan(this, "uji-" + System.currentTimeMillis(), "Uji notifikasi",
+            "Notifikasi melayang berfungsi. Petugas, kegiatan, dan informasi masjid akan tampil seperti ini.");
+        else if ("hentikan".equals(nama)) startService(new Intent(this, AdzanService.class).setAction(AdzanService.ACTION_STOP));
+        else if ("baterai".equals(nama)) izinBaterai();
+        else if ("periksaUpdate".equals(nama)) periksaUpdate(true);
+        else if ("muatUlang".equals(nama)) web.reload();
     }
 
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
@@ -180,47 +230,7 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    private void dialogAlamat(final boolean pertama) {
-        final EditText et = new EditText(this);
-        et.setHint("https://script.google.com/macros/s/.../exec");
-        et.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
-        et.setText(Prefs.url(this));
-        new AlertDialog.Builder(this)
-            .setTitle("Alamat halaman")
-            .setMessage("Alamat halaman yang dibuka aplikasi (Google Sites atau alamat web app berakhiran /exec). Kosongkan lalu Simpan untuk kembali ke alamat bawaan.")
-            .setView(et)
-            .setCancelable(!pertama)
-            .setPositiveButton("Simpan", new DialogInterface.OnClickListener() {
-                @Override public void onClick(DialogInterface d, int w) {
-                    String u = et.getText().toString().trim();
-                    if (!u.isEmpty() && !u.startsWith("https://")) { Toast.makeText(MainActivity.this, "Alamat harus diawali https://", Toast.LENGTH_LONG).show(); dialogAlamat(pertama); return; }
-                    Prefs.setUrl(MainActivity.this, u);
-                    web.loadUrl(Prefs.url(MainActivity.this));
-                    segarkanLatar(true);
-                }
-            })
-            .setNegativeButton(pertama ? null : "Batal", null)
-            .show();
-    }
 
-    private String ringkasan() {
-        StringBuilder sb = new StringBuilder();
-        try {
-            String j = Prefs.jadwal(this);
-            if (j.isEmpty()) return "Jadwal belum diambil. Tekan \"Segarkan jadwal & audio\".";
-            JSONObject o = new JSONObject(j);
-            JSONObject jam = o.getJSONObject("jam");
-            sb.append("Jadwal ").append(o.optString("tanggal")).append(" (").append(o.optString("zona")).append(")\n");
-            for (int i = 0; i < Penjadwal.KUNCI.length; i++) {
-                sb.append(Penjadwal.LABEL[i]).append(": ").append(jam.optString(Penjadwal.KUNCI[i], "-")).append("\n");
-            }
-            sb.append("Diperbarui: ").append(DateFormat.getDateTimeInstance().format(new Date(Prefs.jadwalWaktu(this)))).append("\n");
-        } catch (Exception e) { return "Data jadwal rusak. Tekan Segarkan."; }
-        sb.append("Audio adzan: ").append(Prefs.fileUntuk(this, 1) != null ? "siap (tersimpan di HP)" : "belum diunduh, memakai nada bawaan").append("\n");
-        sb.append("Shalawat tahrim: ").append(Prefs.fileShalawat(this) != null ? "siap" : "belum ada audio (unggah berkas bernama \"tahrim\" di folder audio)").append("\n");
-        sb.append("Audio Subuh: ").append(Prefs.fileUntuk(this, 0) != null && !Prefs.berkasSubuh(this).isEmpty() ? "siap" : "memakai audio adzan biasa");
-        return sb.toString();
-    }
 
     // ---- Bilah tombol navigasi (dapat ditampilkan/disembunyikan; pilihan tersimpan di perangkat ini) ----
     private TextView navTombol(String ikon, String label, final Runnable aksi) {
@@ -245,7 +255,7 @@ public class MainActivity extends Activity {
         navMenuV = navTombol("\u2630", "Menu", new Runnable() { @Override public void run() {
             String dasarUrl = Prefs.urlApi(MainActivity.this);
             web.loadUrl(dasarUrl.isEmpty() ? Prefs.url(MainActivity.this) : dasarUrl + "?page=login"); } });
-        navTombol("\u2699", "Adzan", new Runnable() { @Override public void run() { dialogAdzan(); } });
+        navTombol("\u2699", "Adzan", new Runnable() { @Override public void run() { bukaPengaturan(); } });
         navTombol("\u25BE", "Sembunyi", new Runnable() { @Override public void run() { Prefs.setNavTampil(MainActivity.this, false); terapkanNav(); } });
     }
 
@@ -258,51 +268,8 @@ public class MainActivity extends Activity {
         navMenuV.setVisibility(Prefs.navTombol(this, "menu") ? View.VISIBLE : View.GONE);
     }
 
-    private CheckBox cekNav(String teks, boolean nilai, CompoundButton.OnCheckedChangeListener l) {
-        CheckBox cb = new CheckBox(this);
-        cb.setText(teks);
-        cb.setChecked(nilai);
-        cb.setOnCheckedChangeListener(l);
-        return cb;
-    }
 
-    // ---- Pilihan audio adzan (per perangkat) ----
-    private String namaPilihan(String id, boolean subuh) {
-        if ("SAMA".equals(id) && subuh) return "Sama dengan adzan biasa";
-        if (id != null && !id.isEmpty()) {
-            try {
-                org.json.JSONArray a = new org.json.JSONArray(Prefs.daftarAudio(this));
-                for (int i = 0; i < a.length(); i++) if (id.equals(a.getJSONObject(i).optString("id"))) return a.getJSONObject(i).optString("nama").replaceAll("\\.(mp3|m4a|wav|ogg)$", "");
-            } catch (Exception ignored) {}
-        }
-        return "Otomatis";
-    }
 
-    private void dialogPilihAudio(final boolean subuh) {
-        final org.json.JSONArray a;
-        try { a = new org.json.JSONArray(Prefs.daftarAudio(this)); } catch (Exception e) { return; }
-        if (a.length() == 0) { Toast.makeText(this, "Belum ada audio dari server. Tekan \"Segarkan jadwal & audio\" lebih dulu.", Toast.LENGTH_LONG).show(); return; }
-        final java.util.ArrayList<String> nama = new java.util.ArrayList<String>();
-        final java.util.ArrayList<String> kode = new java.util.ArrayList<String>();
-        nama.add("Otomatis (dari server)"); kode.add("");
-        if (subuh) { nama.add("Sama dengan adzan biasa"); kode.add("SAMA"); }
-        for (int i = 0; i < a.length(); i++) {
-            org.json.JSONObject f = a.optJSONObject(i);
-            if (f == null) continue;
-            nama.add(f.optString("nama").replaceAll("\\.(mp3|m4a|wav|ogg)$", "")); kode.add(f.optString("id"));
-        }
-        String sekarang = subuh ? Prefs.pilihSubuh(this) : Prefs.pilihAdzan(this);
-        int cur = Math.max(0, kode.indexOf(sekarang));
-        new AlertDialog.Builder(this).setTitle(subuh ? "Audio adzan Subuh" : "Audio adzan")
-            .setSingleChoiceItems(nama.toArray(new String[0]), cur, new DialogInterface.OnClickListener() {
-                @Override public void onClick(DialogInterface d, int which) {
-                    if (subuh) Prefs.setPilihSubuh(MainActivity.this, kode.get(which)); else Prefs.setPilihAdzan(MainActivity.this, kode.get(which));
-                    d.dismiss();
-                    Toast.makeText(MainActivity.this, "Memakai: " + nama.get(which) + ". Mengunduh audio...", Toast.LENGTH_LONG).show();
-                    segarkanLatar(true);
-                }
-            }).setNegativeButton("Batal", null).show();
-    }
 
     /** Menyembunyikan spanduk peringatan bawaan Apps Script ("dibuat oleh pengguna Google Apps Script lain") di halaman /exec. */
     private static final String SKRIP_SPANDUK =
@@ -350,88 +317,8 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(w);
     }
 
-    /** Ringkasan pengaturan yang berasal dari server (hanya baca). */
-    private String ringkasanPengaturan() {
-        if (!Prefs.adaPengaturan(this)) return "Pengaturan dari server belum diambil. Tekan \"Segarkan jadwal & audio\".";
-        StringBuilder sb = new StringBuilder("Pengaturan dari server\n(diubah pengurus di menu Pengaturan Aplikasi)\n\nAdzan: ");
-        boolean ada = false;
-        for (int i = 0; i < Penjadwal.LABEL.length; i++) {
-            if (Prefs.aktif(this, i)) { sb.append(ada ? ", " : "").append(Penjadwal.LABEL[i]); ada = true; }
-        }
-        if (!ada) sb.append("semua dimatikan");
-        sb.append("\nVolume: ").append(Prefs.volume(this)).append("%");
-        sb.append("\nShalawat tahrim: ").append(Prefs.shalawatAktif(this) ? Prefs.shalawatMenit(this) + " menit sebelum adzan" : "dimatikan");
-        String[][] kat = {{"JUMAT", "Jum'at/Id"}, {"TARAWIH", "Tarawih"}, {"BUKAPUASA", "Buka puasa"}, {"KEGIATAN", "Kegiatan"}, {"INFO", "Pengumuman"}};
-        sb.append("\nNotifikasi: ");
-        ada = false;
-        for (String[] k : kat) {
-            if (Prefs.notifKat(this, k[0])) { sb.append(ada ? ", " : "").append(k[1]); ada = true; }
-        }
-        if (!ada) sb.append("semua dimatikan");
-        return sb.toString();
-    }
 
-    private void dialogAdzan() {
-        LinearLayout kol = new LinearLayout(this);
-        kol.setOrientation(LinearLayout.VERTICAL);
-        int p = dp(16);
-        kol.setPadding(p, p, p, p);
 
-        TextView status = new TextView(this);
-        status.setText(ringkasan());
-        kol.addView(status);
-
-        TextView srv = new TextView(this);
-        srv.setText("\n" + ringkasanPengaturan() + "\n");
-        kol.addView(srv);
-
-        TextView ta = new TextView(this);
-        ta.setText("\nAudio adzan (khusus perangkat ini):");
-        kol.addView(ta);
-        kol.addView(tombolDialog("Adzan: " + namaPilihan(Prefs.pilihAdzan(this), false), new Runnable() { @Override public void run() { dialogPilihAudio(false); } }));
-        kol.addView(tombolDialog("Adzan Subuh: " + namaPilihan(Prefs.pilihSubuh(this), true), new Runnable() { @Override public void run() { dialogPilihAudio(true); } }));
-
-        TextView tnv = new TextView(this);
-        tnv.setText("\nTombol navigasi (khusus perangkat ini):");
-        kol.addView(tnv);
-        kol.addView(cekNav("Tampilkan bilah tombol navigasi", Prefs.navTampil(this), new CompoundButton.OnCheckedChangeListener() {
-            @Override public void onCheckedChanged(CompoundButton v, boolean c) { Prefs.setNavTampil(MainActivity.this, c); terapkanNav(); } }));
-        final String[][] tb = {{"kembali", "Tombol Kembali"}, {"beranda", "Tombol Beranda"}, {"menu", "Tombol Menu"}};
-        for (final String[] k : tb) {
-            kol.addView(cekNav(k[1], Prefs.navTombol(this, k[0]), new CompoundButton.OnCheckedChangeListener() {
-                @Override public void onCheckedChanged(CompoundButton v, boolean c) { Prefs.setNavTombol(MainActivity.this, k[0], c); terapkanNav(); } }));
-        }
-        kol.addView(tombolDialog("Uji notifikasi", new Runnable() { @Override public void run() {
-            Notif.tampilkan(MainActivity.this, "uji-" + System.currentTimeMillis(), "Uji notifikasi",
-                "Notifikasi melayang berfungsi. Petugas, kegiatan, dan informasi masjid akan tampil seperti ini."); } }));
-
-        TextView ver = new TextView(this);
-        ver.setText("\nVersi aplikasi: " + Update.namaTerpasang(this) + (Update.adaUpdate(this) ? "  (tersedia " + Prefs.namaTerbaru(this) + ")" : ""));
-        kol.addView(ver);
-        kol.addView(tombolDialog("Periksa pembaruan aplikasi", new Runnable() { @Override public void run() { periksaUpdate(true); } }));
-        if (Update.adaUpdate(this)) kol.addView(tombolDialog("Unduh & perbarui sekarang", new Runnable() { @Override public void run() { Update.buka(MainActivity.this); } }));
-        kol.addView(tombolDialog("Muat ulang halaman", new Runnable() { @Override public void run() { web.reload(); } }));
-        kol.addView(tombolDialog("Segarkan jadwal & audio", new Runnable() { @Override public void run() { segarkanLatar(true); } }));
-        kol.addView(tombolDialog("Uji adzan (Dzuhur)", new Runnable() { @Override public void run() { ujiAdzan(1); } }));
-        kol.addView(tombolDialog("Uji adzan Subuh", new Runnable() { @Override public void run() { ujiAdzan(0); } }));
-        kol.addView(tombolDialog("Uji shalawat tahrim", new Runnable() { @Override public void run() { ujiShalawat(); } }));
-        kol.addView(tombolDialog("Hentikan adzan", new Runnable() { @Override public void run() {
-            startService(new Intent(MainActivity.this, AdzanService.class).setAction(AdzanService.ACTION_STOP)); } }));
-        kol.addView(tombolDialog("Izinkan berjalan di latar belakang", new Runnable() { @Override public void run() { izinBaterai(); } }));
-        kol.addView(tombolDialog("Ganti alamat aplikasi", new Runnable() { @Override public void run() { dialogAlamat(false); } }));
-
-        ScrollView sv = new ScrollView(this);
-        sv.addView(kol);
-        new AlertDialog.Builder(this).setTitle("Adzan & notifikasi").setView(sv).setPositiveButton("Tutup", null).show();
-    }
-
-    private Button tombolDialog(String teks, final Runnable aksi) {
-        Button b = new Button(this);
-        b.setText(teks);
-        b.setAllCaps(false);
-        b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { aksi.run(); } });
-        return b;
-    }
 
     private void ujiAdzan(int idx) {
         Intent s = new Intent(this, AdzanService.class).putExtra("idx", idx).putExtra("uji", true);

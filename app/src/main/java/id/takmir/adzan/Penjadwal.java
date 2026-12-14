@@ -36,8 +36,6 @@ final class Penjadwal {
             String isi = Http.teks(alamatApi(dasar, "adzanapi"));
             if (!isi.trim().startsWith("{")) return "Server belum mendukung aplikasi ini. Perbarui server ke v1.78.0 atau lebih baru, lalu deploy ulang.";
             JSONObject o = new JSONObject(isi);
-            JSONObject pg = o.optJSONObject("pengaturan");
-            if (pg != null) Prefs.setPengaturan(c, pg.toString());   // pengaturan tunggal dari server
             if (!o.optBoolean("tersedia", false)) return "Jadwal shalat hari ini belum tersedia di server.";
             Prefs.setJadwal(c, isi);
 
@@ -59,19 +57,15 @@ final class Penjadwal {
             }
             JSONObject fPilihShalawat = fTahrim != null ? fTahrim : fShalawat;
 
-            // Daftar audio adzan untuk dipilih pengguna (pilihan disimpan per perangkat)
-            JSONArray daftar = new JSONArray();
-            if (a != null) for (int i = 0; i < a.length(); i++) {
-                JSONObject f = a.getJSONObject(i);
-                if (!"SHALAWAT".equals(f.optString("jenis"))) daftar.put(f);
-            }
-            Prefs.setDaftarAudio(c, daftar.toString());
-            JSONObject pAdzan = cariAudio(daftar, Prefs.pilihAdzan(c));
+            // Pilihan audio berasal dari halaman web "Notifikasi Adzan & Audio" (kosong = otomatis)
+            JSONObject pAdzan = cariAudio(a, Prefs.pilihAdzan(c));
             if (pAdzan != null) fAdzan = pAdzan;
-            boolean subuhSama = "SAMA".equals(Prefs.pilihSubuh(c));
-            JSONObject pSubuh = cariAudio(daftar, Prefs.pilihSubuh(c));
+            boolean subuhSama = Prefs.adaPengaturan(c) && Prefs.pilihSubuh(c).isEmpty();   // "sama dengan adzan umum"
+            JSONObject pSubuh = cariAudio(a, Prefs.pilihSubuh(c));
             if (pSubuh != null) fSubuh = pSubuh;
             if (subuhSama) fSubuh = null;
+            JSONObject pShalawat = cariAudio(a, Prefs.pilihShalawat(c));
+            if (pShalawat != null) fPilihShalawat = pShalawat;
 
             try { if (fAdzan != null) adzan = pastikanAudio(c, fAdzan.getString("id"), fAdzan.optLong("bytes", 0)); }
             catch (Exception e) { galatAudio = "Audio adzan gagal diunduh: " + e.getMessage(); }
@@ -87,14 +81,14 @@ final class Penjadwal {
         }
     }
 
-    /** Cari audio berdasarkan ID di daftar; null bila ID kosong, "SAMA", atau tidak ada lagi di server. */
+    /** Cari audio berdasarkan ID di daftar server; null bila ID kosong atau tidak valid. ID valid yang belum ada di daftar tetap dipakai. */
     private static JSONObject cariAudio(JSONArray daftar, String id) {
-        if (id == null || id.isEmpty() || "SAMA".equals(id)) return null;
-        for (int i = 0; i < daftar.length(); i++) {
+        if (id == null || !id.matches("[A-Za-z0-9_-]{10,80}")) return null;
+        if (daftar != null) for (int i = 0; i < daftar.length(); i++) {
             JSONObject f = daftar.optJSONObject(i);
             if (f != null && id.equals(f.optString("id"))) return f;
         }
-        return null;
+        try { return new JSONObject().put("id", id).put("bytes", 0); } catch (Exception e) { return null; }
     }
 
     private static String pastikanAudio(Context c, String id, long bytes) throws Exception {
@@ -162,7 +156,7 @@ final class Penjadwal {
                 // Shalawat tahrim beberapa menit sebelum adzan (hanya bila masih di depan waktu sekarang)
                 PendingIntent ps = kirimKe(c, 300 + i, ACTION_SHALAWAT, i);
                 long ts = t - Prefs.shalawatMenit(c) * 60000L;
-                if (Prefs.shalawatAktif(c) && Prefs.fileShalawat(c) != null && ts > System.currentTimeMillis()) {
+                if (Prefs.shalawatAktif(c) && Prefs.shalawatMenit(c) > 0 && Prefs.fileShalawat(c) != null && ts > System.currentTimeMillis()) {
                     am.setAlarmClock(new AlarmManager.AlarmClockInfo(ts, buka), ps);
                 } else {
                     am.cancel(ps);
@@ -203,8 +197,6 @@ final class Penjadwal {
             String isi = Http.teks(alamatApi(Prefs.urlApi(c), "notifapi"));
             if (!isi.trim().startsWith("{")) return "Server belum mendukung notifikasi. Perbarui server ke v1.80.0, lalu deploy ulang.";
             JSONObject o = new JSONObject(isi);
-            JSONObject pg = o.optJSONObject("pengaturan");
-            if (pg != null) Prefs.setPengaturan(c, pg.toString());
             JSONArray a = o.optJSONArray("item");
             Prefs.setNotifData(c, (a == null ? new JSONArray() : a).toString(), o.optString("zona", "Asia/Makassar"));
             jadwalkanNotif(c);
