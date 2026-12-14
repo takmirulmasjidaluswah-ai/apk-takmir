@@ -286,7 +286,7 @@ public class MainActivity extends Activity {
         + "cari();try{new MutationObserver(cari).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}"
         + "setTimeout(cari,800);setTimeout(cari,2500);})();";
 
-    /** Tampilkan spanduk bila ada versi baru; periksa GitHub paling sering tiap 6 jam (atau paksa dari dialog). */
+    /** Tampilkan spanduk bila ada versi baru; periksa GitHub paling sering tiap 10 menit (atau paksa dari dialog). */
     private void perbaruiSpanduk() {
         if (bannerUpdate == null) return;
         if (Update.adaUpdate(this)) {
@@ -299,7 +299,7 @@ public class MainActivity extends Activity {
 
     private void periksaUpdate(final boolean paksa) {
         if (!Update.aktif(this)) { if (paksa) Toast.makeText(this, "Pemeriksaan pembaruan hanya untuk aplikasi yang dibangun lewat GitHub.", Toast.LENGTH_LONG).show(); return; }
-        if (!paksa && System.currentTimeMillis() - Prefs.cekUpdateWaktu(this) < 6L * 3600 * 1000) { perbaruiSpanduk(); return; }
+        if (!paksa && System.currentTimeMillis() - Prefs.cekUpdateWaktu(this) < 10L * 60 * 1000) { perbaruiSpanduk(); return; }
         new Thread(new Runnable() { @Override public void run() {
             final String galat = Update.periksa(MainActivity.this);
             ui.post(new Runnable() { @Override public void run() {
