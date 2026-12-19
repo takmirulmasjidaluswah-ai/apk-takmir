@@ -34,7 +34,7 @@ final class Prefs {
     }
 
     // ---- Tombol navigasi (bilah bawah) ----
-    static boolean navTampil(Context c) { return sp(c).getBoolean("navTampil", true); }
+    static boolean navTampil(Context c) { return sp(c).getBoolean("navTampil", false); }
     static void setNavTampil(Context c, boolean v) { sp(c).edit().putBoolean("navTampil", v).apply(); }
     static boolean navTombol(Context c, String k) { return sp(c).getBoolean("nav_" + k, true); }
     static void setNavTombol(Context c, String k, boolean v) { sp(c).edit().putBoolean("nav_" + k, v).apply(); }

@@ -262,7 +262,7 @@ public class MainActivity extends Activity {
     private void terapkanNav() {
         boolean t = Prefs.navTampil(this);
         navBar.setVisibility(t ? View.VISIBLE : View.GONE);
-        navHandle.setVisibility(t ? View.GONE : View.VISIBLE);
+        navHandle.setVisibility(View.GONE);   // tanpa tab pemulih agar tidak menutupi menu web; bilah dihidupkan lagi dari halaman Notifikasi Adzan & Audio
         navKembaliV.setVisibility(Prefs.navTombol(this, "kembali") ? View.VISIBLE : View.GONE);
         navBerandaV.setVisibility(Prefs.navTombol(this, "beranda") ? View.VISIBLE : View.GONE);
         navMenuV.setVisibility(Prefs.navTombol(this, "menu") ? View.VISIBLE : View.GONE);

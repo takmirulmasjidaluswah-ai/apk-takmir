@@ -191,12 +191,25 @@ final class Penjadwal {
         return k.getTimeInMillis();
     }
 
+    /** Judul dan isi notifikasi. Untuk kategori VERSI: bila ada pembaruan APK, tampilkan ajakan memperbarui. */
+    static String[] teksItem(Context c, JSONObject it) {
+        String judul = it.optString("judul"), isi = it.optString("isi");
+        try {
+            if ("VERSI".equals(it.optString("kat")) && Update.adaUpdate(c)) {
+                judul = "Update Aplikasi";
+                isi = "Segera Update Aplikasinya, versi terinstall saat ini " + Update.namaTerpasang(c) + ", versi terbaru " + Prefs.namaTerbaru(c);
+            }
+        } catch (Exception ignored) {}
+        return new String[] { judul, isi };
+    }
+
     /** Ambil daftar notifikasi dari server. null bila sukses, atau pesan galat. */
     static String segarkanNotif(Context c) {
         try {
             String isi = Http.teks(alamatApi(Prefs.urlApi(c), "notifapi"));
             if (!isi.trim().startsWith("{")) return "Server belum mendukung notifikasi. Perbarui server ke v1.80.0, lalu deploy ulang.";
             JSONObject o = new JSONObject(isi);
+            try { if (Update.aktif(c)) Update.periksa(c); } catch (Exception ignored) {}   // perbarui info versi terbaru (GitHub) sebelum notifikasi disusun
             JSONArray a = o.optJSONArray("item");
             Prefs.setNotifData(c, (a == null ? new JSONArray() : a).toString(), o.optString("zona", "Asia/Makassar"));
             jadwalkanNotif(c);
@@ -222,7 +235,8 @@ final class Penjadwal {
                 if (sekarang > batas) continue;
                 if (t <= sekarang) {
                     Prefs.tandaiTampil(c, id);
-                    Notif.tampilkan(c, id, it.optString("judul"), it.optString("isi"));
+                    String[] tk = teksItem(c, it);
+                    Notif.tampilkan(c, id, tk[0], tk[1]);
                 } else if (am != null) {
                     Intent in = new Intent(c, AdzanReceiver.class).setAction(ACTION_INFO)
                         .setData(android.net.Uri.parse("notif://" + id)).putExtra("id", id);
@@ -244,7 +258,8 @@ final class Penjadwal {
                 if (!Notif.aktif(c, it.optString("kat")) || Prefs.sudahTampil(c, id)) return;
                 if (System.currentTimeMillis() > jamMillis(it.optString("sampai", "23:59"), tz, true)) return;
                 Prefs.tandaiTampil(c, id);
-                Notif.tampilkan(c, id, it.optString("judul"), it.optString("isi"));
+                String[] tk = teksItem(c, it);
+                Notif.tampilkan(c, id, tk[0], tk[1]);
                 return;
             }
         } catch (Exception ignored) {}

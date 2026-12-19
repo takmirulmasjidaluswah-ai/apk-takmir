@@ -86,3 +86,4 @@ Unggah berkas audio shalawat tahrim ke folder audio (Pengaturan TV) dengan nama 
 - Di aplikasi, halaman itu juga memuat kartu "Aplikasi Android": tombol navigasi, segarkan jadwal, uji adzan, uji shalawat, izin latar belakang, dan periksa pembaruan.
 - Pilihan audio kosong = otomatis (audio pertama dari server). Adzan Subuh kosong = sama dengan adzan umum.
 - v1.8.x: pemeriksaan versi baru kini tiap kali aplikasi dibuka, paling sering sekali per 10 menit (sebelumnya 6 jam), sehingga spanduk update cepat muncul setelah rilis baru terbit.
+- Bilah navigasi bawaan aplikasi (Kembali/Beranda/Menu/Adzan) kini mati secara bawaan karena menu bawah di beranda web sudah ada. Hidupkan lewat halaman Notifikasi Adzan & Audio > kartu Aplikasi Android > "Tampilkan bilah navigasi di bawah". Halaman itu tetap bisa dibuka dari menu profil (Login) atau dengan menekan lama ikon aplikasi > Pengaturan.
