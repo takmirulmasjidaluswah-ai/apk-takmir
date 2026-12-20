@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main, master ]
 permissions:
-  contents: write
+  contents: write          # untuk menerbitkan rilis (tempat APK diunduh)
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -14,23 +14,36 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle            # simpan unduhan Gradle agar tidak diunduh ulang (menghindari galat 429)
       - name: Siapkan kunci tanda tangan
         env:
           KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ]; then
-            echo "::error::Secret KEYSTORE_BASE64 dan KEYSTORE_PASSWORD belum diisi."
+            echo "::error::Secret KEYSTORE_BASE64 dan KEYSTORE_PASSWORD belum diisi. Lihat PETUNJUK-GITHUB.md bagian 'Kunci tanda tangan'."
             exit 1
           fi
           echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/takmir.jks"
           echo "KEYSTORE_FILE=$RUNNER_TEMP/takmir.jks" >> "$GITHUB_ENV"
           echo "KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
       - name: Bangun APK
-        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+        # Server unduhan (Maven/Gradle) kadang menolak sementara dengan "429 Too Many Requests".
+        # Langkah ini mengulang otomatis sampai 4 kali dengan jeda yang makin lama.
+        run: |
+          chmod +x gradlew
+          for i in 1 2 3 4; do
+            if ./gradlew assembleRelease --no-daemon --refresh-dependencies -Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000; then
+              exit 0
+            fi
+            echo "::warning::Percobaan $i gagal, mengulang setelah jeda..."
+            sleep $((i * 90))
+          done
+          echo "::error::Gagal setelah 4 percobaan. Tunggu 10-15 menit lalu jalankan ulang (Re-run all jobs)."
+          exit 1
       - name: Siapkan berkas APK
         run: cp app/build/outputs/apk/release/app-release.apk Masjid-Al-Uswah.apk
-      - name: Terbitkan rilis
+      - name: Terbitkan rilis (tautan unduh APK terbaru)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
