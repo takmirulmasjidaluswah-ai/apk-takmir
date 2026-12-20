@@ -2,51 +2,53 @@ plugins {
     id 'com.android.application'
 }
 
-// Di GitHub Actions nomor pembangunan (GITHUB_RUN_NUMBER) naik otomatis sehingga setiap APK baru
-// memiliki versionCode lebih tinggi dan bisa langsung menimpa aplikasi lama.
-def nomor = System.getenv('GITHUB_RUN_NUMBER')
-def repoGithub = System.getenv('GITHUB_REPOSITORY') ?: (project.findProperty('githubRepo') ?: '')
-def versiDasar = project.findProperty('versiDasar') ?: '1.8'
+def env = { String k, String d -> (System.getenv(k) ?: d) }
+def q = { String s -> '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"' }
 
 android {
-    namespace 'id.takmir.adzan'
+    namespace 'id.desa.mutiara.persatuanduka'
     compileSdk 34
 
     defaultConfig {
-        applicationId "id.takmir.adzan"
-        minSdk 24
+        applicationId env('APP_ID', 'id.mutiara.duka')
+        minSdk 21
         targetSdk 34
-        versionCode nomor ? (1000 + nomor.toInteger()) : 8
-        versionName nomor ? (versiDasar + '.' + nomor) : versiDasar
-        resValue "string", "github_repo", repoGithub
+        versionCode Integer.parseInt(env('VERSION_CODE', '1'))
+        versionName env('VERSION_NAME', '1.0.0')
+        buildConfigField 'String', 'APP_URL', q(env('APP_URL', 'https://script.google.com/'))
+        buildConfigField 'String', 'REPO', q(env('GITHUB_REPOSITORY', ''))
+        resValue 'string', 'app_name', env('APP_NAME', 'Persatuan Duka')
     }
 
-    // Kunci tanda tangan TETAP (disimpan di GitHub Secrets). Tanpa kunci yang sama, Android menolak
-    // pembaruan di atas aplikasi lama.
+    buildFeatures {
+        buildConfig true
+    }
+
     signingConfigs {
-        rilis {
-            def ks = System.getenv('KEYSTORE_FILE')
-            if (ks && file(ks).exists()) {
-                storeFile file(ks)
-                storePassword System.getenv('KEYSTORE_PASSWORD')
-                keyAlias 'takmir'
-                keyPassword System.getenv('KEYSTORE_PASSWORD')
-            }
+        release {
+            storeFile file(env('KS_FILE', 'persatuanduka.p12'))
+            storePassword env('KS_PASS', 'changeit')
+            keyAlias env('KS_ALIAS', 'persatuanduka')
+            keyPassword env('KS_PASS', 'changeit')
+            storeType 'pkcs12'
         }
     }
 
     buildTypes {
-        debug {
-            if (System.getenv('KEYSTORE_FILE')) signingConfig signingConfigs.rilis
-        }
         release {
+            signingConfig signingConfigs.release
             minifyEnabled false
-            signingConfig System.getenv('KEYSTORE_FILE') ? signingConfigs.rilis : signingConfigs.debug
+            shrinkResources false
         }
     }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
 }
-// Tanpa dependensi tambahan: hanya API bawaan Android.
