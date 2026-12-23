@@ -127,6 +127,18 @@ public class MainActivity extends Activity {
             @JavascriptInterface public void aksi(final String nama) {
                 ui.post(new Runnable() { @Override public void run() { jalankanAksi(nama); } });
             }
+            // Login biometrik (lihat Biometrik.java). Hasil dibaca halaman lewat bioHasil() (satu kali baca).
+            @JavascriptInterface public boolean bioTersedia() { return Biometrik.tersedia(MainActivity.this); }
+            @JavascriptInterface public boolean bioAktif() { return Biometrik.aktif(MainActivity.this); }
+            @JavascriptInterface public String bioUser() { return Biometrik.user(MainActivity.this); }
+            @JavascriptInterface public void bioSimpan(final String u, final String p) {
+                ui.post(new Runnable() { @Override public void run() { Biometrik.simpan(MainActivity.this, u, p); } });
+            }
+            @JavascriptInterface public void bioMasuk() {
+                ui.post(new Runnable() { @Override public void run() { Biometrik.masuk(MainActivity.this); } });
+            }
+            @JavascriptInterface public void bioHapus() { Biometrik.hapus(MainActivity.this); }
+            @JavascriptInterface public String bioHasil() { return Biometrik.ambilHasil(); }
             @JavascriptInterface public boolean adaUpdate() { return Update.adaUpdate(MainActivity.this); }
             @JavascriptInterface public String versi() { return Update.namaTerpasang(MainActivity.this); }
             @JavascriptInterface public String versiTerbaru() { return Prefs.namaTerbaru(MainActivity.this); }
