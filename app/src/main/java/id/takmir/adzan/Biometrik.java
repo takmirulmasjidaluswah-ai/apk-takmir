@@ -58,6 +58,11 @@ public final class Biometrik {
         try { KeyStore ks = KeyStore.getInstance("AndroidKeyStore"); ks.load(null); if (ks.containsAlias(ALIAS)) ks.deleteEntry(ALIAS); } catch (Throwable ignored) {}
     }
 
+    // Tombol "Login" di bilah navigasi: halaman login langsung memunculkan sidik jari / wajah (dibaca satu kali).
+    private static volatile boolean otomatis = false;
+    public static void mintaOtomatis() { otomatis = true; }
+    public static boolean ambilOtomatis() { boolean o = otomatis; otomatis = false; return o; }
+
     /** Dibaca sekali: "" bila belum selesai. */
     public static String ambilHasil() { String h = hasil; if (h != null && h.length() > 0) hasil = ""; return h == null ? "" : h; }
 

@@ -36,7 +36,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private TextView bannerUpdate;
     private LinearLayout navBar;
-    private TextView navHandle, navKembaliV, navBerandaV, navMenuV;
+    private TextView navHandle, navKembaliV, navBerandaV, navMenuV, navLoginV;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     @Override
@@ -100,13 +100,13 @@ public class MainActivity extends Activity {
             @JavascriptInterface public String navGet() {
                 try {
                     return new JSONObject().put("tampil", Prefs.navTampil(MainActivity.this)).put("kembali", Prefs.navTombol(MainActivity.this, "kembali"))
-                        .put("beranda", Prefs.navTombol(MainActivity.this, "beranda")).put("menu", Prefs.navTombol(MainActivity.this, "menu")).toString();
+                        .put("beranda", Prefs.navTombol(MainActivity.this, "beranda")).put("menu", Prefs.navTombol(MainActivity.this, "menu")).put("login", Prefs.navTombol(MainActivity.this, "login")).toString();
                 } catch (Exception e) { return "{}"; }
             }
             @JavascriptInterface public void navSet(final String kunci, final boolean nilai) {
                 ui.post(new Runnable() { @Override public void run() {
                     if ("tampil".equals(kunci)) Prefs.setNavTampil(MainActivity.this, nilai);
-                    else if ("kembali".equals(kunci) || "beranda".equals(kunci) || "menu".equals(kunci)) Prefs.setNavTombol(MainActivity.this, kunci, nilai);
+                    else if ("kembali".equals(kunci) || "beranda".equals(kunci) || "menu".equals(kunci) || "login".equals(kunci)) Prefs.setNavTombol(MainActivity.this, kunci, nilai);
                     terapkanNav();
                 } });
             }
@@ -138,6 +138,7 @@ public class MainActivity extends Activity {
                 ui.post(new Runnable() { @Override public void run() { Biometrik.masuk(MainActivity.this); } });
             }
             @JavascriptInterface public void bioHapus() { Biometrik.hapus(MainActivity.this); }
+            @JavascriptInterface public boolean bioAuto() { return Biometrik.ambilOtomatis(); }
             @JavascriptInterface public String bioHasil() { return Biometrik.ambilHasil(); }
             @JavascriptInterface public boolean adaUpdate() { return Update.adaUpdate(MainActivity.this); }
             @JavascriptInterface public String versi() { return Update.namaTerpasang(MainActivity.this); }
@@ -267,6 +268,10 @@ public class MainActivity extends Activity {
         navMenuV = navTombol("\u2630", "Menu", new Runnable() { @Override public void run() {
             String dasarUrl = Prefs.urlApi(MainActivity.this);
             web.loadUrl(dasarUrl.isEmpty() ? Prefs.url(MainActivity.this) : dasarUrl + "?page=login"); } });
+        navLoginV = navTombol("\uD83D\uDD11", "Login", new Runnable() { @Override public void run() {
+            Biometrik.mintaOtomatis();   // bila login biometrik aktif, halaman login langsung meminta sidik jari / wajah
+            String dasarUrl = Prefs.urlApi(MainActivity.this);
+            web.loadUrl(dasarUrl.isEmpty() ? Prefs.url(MainActivity.this) : dasarUrl + "?page=login"); } });
         navTombol("\u2699", "Adzan", new Runnable() { @Override public void run() { bukaPengaturan(); } });
         navTombol("\u25BE", "Sembunyi", new Runnable() { @Override public void run() { Prefs.setNavTampil(MainActivity.this, false); terapkanNav(); } });
     }
@@ -278,6 +283,7 @@ public class MainActivity extends Activity {
         navKembaliV.setVisibility(Prefs.navTombol(this, "kembali") ? View.VISIBLE : View.GONE);
         navBerandaV.setVisibility(Prefs.navTombol(this, "beranda") ? View.VISIBLE : View.GONE);
         navMenuV.setVisibility(Prefs.navTombol(this, "menu") ? View.VISIBLE : View.GONE);
+        navLoginV.setVisibility(Prefs.navTombol(this, "login") ? View.VISIBLE : View.GONE);
     }
 
 
