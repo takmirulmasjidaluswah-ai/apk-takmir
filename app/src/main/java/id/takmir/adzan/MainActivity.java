@@ -45,6 +45,7 @@ public class MainActivity extends Activity {
         // Tanpa bar judul: tampilan web memenuhi layar dan menyatu dengan aplikasi.
         getWindow().setStatusBarColor(0xFF0F5D6A);
         web = new WebView(this);
+        web.setBackgroundColor(0xFF0A3328);   // selaras dengan layar pembuka, tanpa kilat putih
         LinearLayout akar = new LinearLayout(this);
         akar.setOrientation(LinearLayout.VERTICAL);
         akar.addView(web, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
