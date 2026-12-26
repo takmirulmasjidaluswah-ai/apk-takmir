@@ -16,6 +16,8 @@ import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.graphics.drawable.GradientDrawable;
+import android.widget.ImageView;
 import android.webkit.JavascriptInterface;
 import android.webkit.JsResult;
 import android.webkit.WebChromeClient;
@@ -35,6 +37,7 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     private WebView web;
     private TextView bannerUpdate;
+    private FrameLayout splash;
     private LinearLayout navBar;
     private TextView navHandle, navKembaliV, navBerandaV, navMenuV, navLoginV;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -74,6 +77,7 @@ public class MainActivity extends Activity {
         dasar.addView(navHandle, new FrameLayout.LayoutParams(dp(44), dp(24), Gravity.BOTTOM | Gravity.START));
         setContentView(dasar);
         terapkanNav();
+        pasangSplash(dasar);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -82,6 +86,7 @@ public class MainActivity extends Activity {
         android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);   // aplikasi Apps Script di dalam Google Sites
         s.setUserAgentString(s.getUserAgentString() + " AdzanTakmirApp/1.8");   // dikenali web untuk menyembunyikan lonceng
         web.addJavascriptInterface(new Object() {
+            @JavascriptInterface public void splashSelesai() { ui.post(new Runnable() { @Override public void run() { tutupSplash(); } }); }
             @JavascriptInterface public void pengaturan() {
                 ui.post(new Runnable() { @Override public void run() { bukaPengaturan(); } });
             }
@@ -150,6 +155,9 @@ public class MainActivity extends Activity {
             }
         }, "AdzanApp");
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onReceivedError(WebView v, WebResourceRequest r, android.webkit.WebResourceError e) {
+                if (r != null && r.isForMainFrame()) tutupSplash();   // tampilkan halaman galat/offline, jangan tertutup layar pembuka
+            }
             @Override public void onPageFinished(WebView v, String u) {
                 super.onPageFinished(v, u);
                 String h = Uri.parse(u == null ? "" : u).getHost();
@@ -289,6 +297,46 @@ public class MainActivity extends Activity {
 
 
 
+
+    /** Layar pembuka asli: langsung tampil saat aplikasi dibuka, menutupi jeda memuat halaman web (launcher web ikut tampil serupa). */
+    private void pasangSplash(FrameLayout dasar) {
+        splash = new FrameLayout(this);
+        splash.setBackgroundColor(0xFF0A3328);
+        splash.setClickable(true);
+        LinearLayout kol = new LinearLayout(this);
+        kol.setOrientation(LinearLayout.VERTICAL);
+        kol.setGravity(Gravity.CENTER);
+        FrameLayout lingkar = new FrameLayout(this);
+        GradientDrawable bulat = new GradientDrawable();
+        bulat.setShape(GradientDrawable.OVAL);
+        bulat.setColor(0xFFFFFFFF);
+        bulat.setStroke(dp(3), 0xFFE8BE54);
+        lingkar.setBackground(bulat);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.ic_launcher_foreground);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        lingkar.addView(logo, new FrameLayout.LayoutParams(dp(112), dp(112), Gravity.CENTER));
+        kol.addView(lingkar, new LinearLayout.LayoutParams(dp(132), dp(132)));
+        TextView t = new TextView(this);
+        t.setText("Memuat aplikasi\u2026");
+        t.setTextColor(0xE6FFFFFF);
+        t.setTextSize(14);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, dp(18), 0, 0);
+        kol.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        splash.addView(kol, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        dasar.addView(splash, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        ui.postDelayed(new Runnable() { @Override public void run() { tutupSplash(); } }, 15000);   // pengaman
+    }
+
+    private void tutupSplash() {
+        final FrameLayout sp = splash;
+        if (sp == null) return;
+        splash = null;
+        sp.animate().alpha(0f).setDuration(300).withEndAction(new Runnable() {
+            @Override public void run() { ViewGroup p = (ViewGroup) sp.getParent(); if (p != null) p.removeView(sp); }
+        }).start();
+    }
 
     /** Menyembunyikan spanduk peringatan bawaan Apps Script ("dibuat oleh pengguna Google Apps Script lain") di halaman /exec. */
     private static final String SKRIP_SPANDUK =
