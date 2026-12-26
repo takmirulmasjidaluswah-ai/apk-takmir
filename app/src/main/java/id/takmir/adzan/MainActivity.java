@@ -7,6 +7,10 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.net.Uri;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -86,6 +90,12 @@ public class MainActivity extends Activity {
         android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);   // aplikasi Apps Script di dalam Google Sites
         s.setUserAgentString(s.getUserAgentString() + " AdzanTakmirApp/1.8");   // dikenali web untuk menyembunyikan lonceng
         web.addJavascriptInterface(new Object() {
+            // Lokasi perangkat untuk penyesuaian waktu shalat (hasil dibaca halaman lewat lokasiHasil(), satu kali baca)
+            @JavascriptInterface public void lokasiMinta() { ui.post(new Runnable() { @Override public void run() { mintaLokasi(); } }); }
+            @JavascriptInterface public String lokasiHasil() { String h = lokHasil; lokHasil = ""; return h; }
+            @JavascriptInterface public void lokasiSet(boolean aktif, String lat, String lng) {
+                Prefs.setLokasi(getApplicationContext(), aktif, lat == null ? "" : lat, lng == null ? "" : lng);
+            }
             @JavascriptInterface public void splashSelesai() { ui.post(new Runnable() { @Override public void run() { tutupSplash(); } }); }
             @JavascriptInterface public void pengaturan() {
                 ui.post(new Runnable() { @Override public void run() { bukaPengaturan(); } });
@@ -297,6 +307,65 @@ public class MainActivity extends Activity {
 
 
 
+
+    // ---------- Lokasi perangkat ----------
+    private volatile String lokHasil = "";
+
+    private void mintaLokasi() {
+        lokHasil = "";
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED
+                && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION}, 2);
+            return;
+        }
+        ambilLokasi();
+    }
+
+    @Override public void onRequestPermissionsResult(int kode, String[] izin, int[] hasil) {
+        super.onRequestPermissionsResult(kode, izin, hasil);
+        if (kode != 2) return;
+        boolean ok = false;
+        for (int i = 0; i < hasil.length; i++) if (hasil[i] == PackageManager.PERMISSION_GRANTED) ok = true;
+        if (ok) ambilLokasi(); else lokHasil = "{\"ok\":false,\"galat\":\"ditolak\"}";
+    }
+
+    private void simpanHasilLokasi(Location l) {
+        lokHasil = "{\"ok\":true,\"lat\":" + l.getLatitude() + ",\"lng\":" + l.getLongitude() + "}";
+    }
+
+    private void ambilLokasi() {
+        try {
+            final LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+            Location terbaik = null;
+            for (String p : lm.getProviders(true)) {
+                Location l = lm.getLastKnownLocation(p);
+                if (l != null && (terbaik == null || l.getTime() > terbaik.getTime())) terbaik = l;
+            }
+            if (terbaik != null && System.currentTimeMillis() - terbaik.getTime() < 6L * 3600 * 1000) { simpanHasilLokasi(terbaik); return; }
+            String prov = lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) ? LocationManager.NETWORK_PROVIDER
+                : (lm.isProviderEnabled(LocationManager.GPS_PROVIDER) ? LocationManager.GPS_PROVIDER : null);
+            final Location cadangan = terbaik;
+            if (prov == null) {
+                if (cadangan != null) simpanHasilLokasi(cadangan); else lokHasil = "{\"ok\":false,\"galat\":\"gagal\"}";
+                return;
+            }
+            final LocationListener ll = new LocationListener() {
+                @Override public void onLocationChanged(Location l) { try { lm.removeUpdates(this); } catch (Exception ignore) { } if (l != null) simpanHasilLokasi(l); }
+                public void onStatusChanged(String p, int s, Bundle e) { }
+                @Override public void onProviderEnabled(String p) { }
+                @Override public void onProviderDisabled(String p) { }
+            };
+            lm.requestSingleUpdate(prov, ll, Looper.getMainLooper());
+            ui.postDelayed(new Runnable() { @Override public void run() {
+                try { lm.removeUpdates(ll); } catch (Exception ignore) { }
+                if (lokHasil.isEmpty()) { if (cadangan != null) simpanHasilLokasi(cadangan); else lokHasil = "{\"ok\":false,\"galat\":\"gagal\"}"; }
+            } }, 20000);
+        } catch (SecurityException e) {
+            lokHasil = "{\"ok\":false,\"galat\":\"ditolak\"}";
+        } catch (Exception e) {
+            lokHasil = "{\"ok\":false,\"galat\":\"gagal\"}";
+        }
+    }
 
     /** Layar pembuka asli: langsung tampil saat aplikasi dibuka, menutupi jeda memuat halaman web (launcher web ikut tampil serupa). */
     private void pasangSplash(FrameLayout dasar) {

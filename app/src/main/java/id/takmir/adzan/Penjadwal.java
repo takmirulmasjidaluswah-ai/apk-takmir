@@ -33,7 +33,7 @@ final class Penjadwal {
         try {
             String dasar = Prefs.urlApi(c);
             if (dasar.isEmpty()) return "Alamat aplikasi belum diisi.";
-            String isi = Http.teks(alamatApi(dasar, "adzanapi"));
+            String isi = Http.teks(alamatApi(dasar, "adzanapi") + Prefs.paramLokasi(c));
             if (!isi.trim().startsWith("{")) return "Server belum mendukung aplikasi ini. Perbarui server ke v1.78.0 atau lebih baru, lalu deploy ulang.";
             JSONObject o = new JSONObject(isi);
             if (!o.optBoolean("tersedia", false)) return "Jadwal shalat hari ini belum tersedia di server.";
@@ -206,7 +206,7 @@ final class Penjadwal {
     /** Ambil daftar notifikasi dari server. null bila sukses, atau pesan galat. */
     static String segarkanNotif(Context c) {
         try {
-            String isi = Http.teks(alamatApi(Prefs.urlApi(c), "notifapi"));
+            String isi = Http.teks(alamatApi(Prefs.urlApi(c), "notifapi") + Prefs.paramLokasi(c));
             if (!isi.trim().startsWith("{")) return "Server belum mendukung notifikasi. Perbarui server ke v1.80.0, lalu deploy ulang.";
             JSONObject o = new JSONObject(isi);
             try { if (Update.aktif(c)) Update.periksa(c); } catch (Exception ignored) {}   // perbarui info versi terbaru (GitHub) sebelum notifikasi disusun

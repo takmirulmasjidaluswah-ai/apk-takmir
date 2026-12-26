@@ -19,6 +19,24 @@ final class Prefs {
     /** Alamat web app Apps Script (tertanam di aplikasi, tidak bisa diganti pengguna). */
     static String urlApi(Context c) { return c.getString(R.string.url_api).trim(); }
 
+    /** Lokasi perangkat (disalin dari pengaturan di halaman web); hanya tersimpan di perangkat ini. */
+    static void setLokasi(Context c, boolean aktif, String lat, String lng) {
+        SharedPreferences.Editor e = sp(c).edit();
+        if (aktif && !lat.isEmpty() && !lng.isEmpty()) e.putBoolean("lokAktif", true).putString("lokLat", lat).putString("lokLng", lng);
+        else e.putBoolean("lokAktif", false).remove("lokLat").remove("lokLng");
+        e.apply();
+    }
+    /** Tambahan alamat untuk permintaan jadwal/notifikasi: kosong bila lokasi perangkat tidak dipakai. */
+    static String paramLokasi(Context c) {
+        try {
+            if (!sp(c).getBoolean("lokAktif", false)) return "";
+            String la = sp(c).getString("lokLat", ""), ln = sp(c).getString("lokLng", "");
+            if (la.isEmpty() || ln.isEmpty()) return "";
+            return "&lat=" + java.net.URLEncoder.encode(la, "UTF-8") + "&lng=" + java.net.URLEncoder.encode(ln, "UTF-8")
+                + "&tz=" + java.net.URLEncoder.encode(java.util.TimeZone.getDefault().getID(), "UTF-8");
+        } catch (Exception e) { return ""; }
+    }
+
     static String jadwal(Context c) { return sp(c).getString("jadwal", ""); }
     static void setJadwal(Context c, String json) {
         sp(c).edit().putString("jadwal", json).putLong("jadwalWaktu", System.currentTimeMillis()).apply();
