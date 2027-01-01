@@ -34,6 +34,12 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
+        <provider
+            android:name=".BerkasProvider"
+            android:authorities="${applicationId}.berkas"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <receiver android:name=".AdzanReceiver" android:exported="false" />
 
         <receiver android:name=".BootReceiver" android:exported="true">

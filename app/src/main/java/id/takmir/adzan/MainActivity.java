@@ -140,6 +140,24 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) {}
                 return sb.toString();
             }
+            // Bagikan berkas (PDF/gambar) dari halaman ke WhatsApp, Telegram, dll. lewat lembar Bagikan Android.
+            @JavascriptInterface public boolean bagikanBerkas(final String nama, final String mime, final String base64) {
+                try {
+                    String aman = nama == null ? "berkas" : nama.replaceAll("[^A-Za-z0-9._-]", "_");
+                    java.io.File dir = new java.io.File(getCacheDir(), "bagikan"); dir.mkdirs();
+                    final java.io.File f = new java.io.File(dir, aman);
+                    java.io.FileOutputStream o = new java.io.FileOutputStream(f);
+                    o.write(android.util.Base64.decode(base64, android.util.Base64.DEFAULT)); o.close();
+                    final String tipe = (mime == null || mime.length() == 0) ? "application/pdf" : mime;
+                    ui.post(new Runnable() { @Override public void run() { try {
+                        Uri u = Uri.parse("content://" + getPackageName() + ".berkas/" + f.getName());
+                        Intent i = new Intent(Intent.ACTION_SEND); i.setType(tipe); i.putExtra(Intent.EXTRA_STREAM, u);
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(i, "Bagikan"));
+                    } catch (Exception e) { Toast.makeText(MainActivity.this, "Gagal membagikan berkas", Toast.LENGTH_SHORT).show(); } } });
+                    return true;
+                } catch (Exception e) { return false; }
+            }
             @JavascriptInterface public void aksi(final String nama) {
                 ui.post(new Runnable() { @Override public void run() { jalankanAksi(nama); } });
             }
