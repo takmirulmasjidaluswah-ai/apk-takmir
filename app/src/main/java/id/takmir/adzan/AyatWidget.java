@@ -7,6 +7,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.os.Build;
 import android.widget.RemoteViews;
 
@@ -35,6 +36,26 @@ public class AyatWidget extends AppWidgetProvider {
         super.onReceive(c, intent);
     }
 
+    /** Dipanggil saat warna tema aplikasi berubah. */
+    public static void segarkan(Context c) {
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        int[] ids = m.getAppWidgetIds(new ComponentName(c, AyatWidget.class));
+        for (int i = 0; i < ids.length; i++) gambar(c, m, ids[i]);
+    }
+
+    public static void simpanTema(Context c, String a, String b, String g) {
+        c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString("tema_a", a).putString("tema_b", b).putString("tema_g", g).apply();
+        segarkan(c);
+    }
+
+    private static int warna(SharedPreferences p, String k, int bawaan) {
+        try { return Color.parseColor(p.getString(k, "")); } catch (Exception e) { return bawaan; }
+    }
+
+    private static double terang(int w) {
+        return (0.299 * Color.red(w) + 0.587 * Color.green(w) + 0.114 * Color.blue(w)) / 255.0;
+    }
+
     private static int indeks(Context c) {
         int n = AyatData.DAFTAR.length;
         int geser = c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getInt("geser", 0);
@@ -48,6 +69,18 @@ public class AyatWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.wa_arab, a[0]);
         v.setTextViewText(R.id.wa_arti, "\u201C" + a[1] + "\u201D");
         v.setTextViewText(R.id.wa_sumber, a[2]);
+        // Warna mengikuti tema aplikasi: latar agak transparan (± 85%) dengan garis tepi emas; teks diatur agar tetap terbaca.
+        SharedPreferences p = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+        int tua = warna(p, "tema_b", Color.parseColor("#0A3328")), emas = warna(p, "tema_g", Color.parseColor("#C8993A"));
+        boolean gelap = terang(tua) < 0.62;
+        v.setInt(R.id.wa_bg, "setColorFilter", Color.rgb(Color.red(tua), Color.green(tua), Color.blue(tua)));
+        v.setInt(R.id.wa_bg, "setImageAlpha", 0xD9);
+        v.setInt(R.id.wa_garis, "setColorFilter", Color.rgb(Color.red(emas), Color.green(emas), Color.blue(emas)));
+        v.setInt(R.id.wa_garis, "setImageAlpha", 0x99);
+        int tArab = gelap ? Color.parseColor("#FFE9A8") : Color.parseColor("#4A3300");
+        int tUtama = gelap ? Color.WHITE : Color.parseColor("#10201A");
+        int tSumber = gelap ? Color.parseColor("#CFE5DA") : Color.parseColor("#2B4A3C");
+        v.setTextColor(R.id.wa_arab, tArab); v.setTextColor(R.id.wa_arti, tUtama); v.setTextColor(R.id.wa_sumber, tSumber);
         int flag = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
         Intent buka = new Intent(c, MainActivity.class);
         v.setOnClickPendingIntent(R.id.wa_akar, PendingIntent.getActivity(c, 0, buka, flag));

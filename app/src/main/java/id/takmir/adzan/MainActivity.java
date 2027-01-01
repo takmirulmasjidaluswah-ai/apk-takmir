@@ -96,6 +96,10 @@ public class MainActivity extends Activity {
             @JavascriptInterface public void lokasiSet(boolean aktif, String lat, String lng) {
                 Prefs.setLokasi(getApplicationContext(), aktif, lat == null ? "" : lat, lng == null ? "" : lng);
             }
+            // Warna tema aplikasi untuk widget ayat di layar utama.
+            @JavascriptInterface public void temaSet(final String a, final String b, final String g) {
+                try { AyatWidget.simpanTema(getApplicationContext(), a, b, g); } catch (Exception e) {}
+            }
             @JavascriptInterface public void splashSelesai() { ui.post(new Runnable() { @Override public void run() { tutupSplash(); } }); }
             @JavascriptInterface public void pengaturan() {
                 ui.post(new Runnable() { @Override public void run() { bukaPengaturan(); } });

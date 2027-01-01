@@ -1,73 +1,103 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/wa_akar"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="14dp"
-    android:background="@drawable/widget_ayat_bg">
+    android:layout_height="match_parent">
 
-    <RelativeLayout
+    <ImageView
+        android:id="@+id/wa_bg"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_ayat_dasar" />
+
+    <ImageView
+        android:id="@+id/wa_garis"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_ayat_garis" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <TextView
+                android:id="@+id/wa_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentLeft="true"
+                android:layout_centerVertical="true"
+                android:background="@drawable/widget_ayat_label"
+                android:paddingLeft="9dp"
+                android:paddingRight="9dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp"
+                android:text="Nasihat Al-Quran"
+                android:textColor="#F3D27A"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/wa_lanjut"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:layout_alignParentRight="true"
+                android:background="@drawable/widget_ayat_tombol"
+                android:gravity="center"
+                android:text="&#8635;"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp" />
+        </RelativeLayout>
+
         <TextView
-            android:id="@+id/wa_label"
-            android:layout_width="wrap_content"
+            android:id="@+id/wa_arab"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_alignParentLeft="true"
-            android:layout_centerVertical="true"
-            android:background="@drawable/widget_ayat_label"
-            android:paddingLeft="9dp"
-            android:paddingRight="9dp"
-            android:paddingTop="2dp"
-            android:paddingBottom="2dp"
-            android:text="Nasihat Al-Quran"
-            android:textColor="#F3D27A"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:layout_marginTop="8dp"
+            android:ellipsize="end"
+            android:gravity="center_horizontal"
+            android:lineSpacingExtra="4dp"
+            android:maxLines="4"
+            android:shadowColor="#99000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="3"
+            android:textColor="#FFE9A8"
+            android:textDirection="rtl"
+            android:textSize="21sp" />
+
         <TextView
-            android:id="@+id/wa_lanjut"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
-            android:layout_alignParentRight="true"
-            android:background="@drawable/widget_ayat_tombol"
-            android:gravity="center"
-            android:text="&#8635;"
+            android:id="@+id/wa_arti"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:ellipsize="end"
+            android:gravity="center_horizontal"
+            android:maxLines="4"
+            android:shadowColor="#99000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="3"
             android:textColor="#FFFFFF"
-            android:textSize="16sp" />
-    </RelativeLayout>
+            android:textSize="13sp" />
 
-    <TextView
-        android:id="@+id/wa_arab"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:gravity="center_horizontal"
-        android:lineSpacingExtra="4dp"
-        android:maxLines="4"
-        android:ellipsize="end"
-        android:textColor="#FFE9A8"
-        android:textDirection="rtl"
-        android:textSize="21sp" />
-
-    <TextView
-        android:id="@+id/wa_arti"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:gravity="center_horizontal"
-        android:maxLines="4"
-        android:ellipsize="end"
-        android:textColor="#FFFFFF"
-        android:textSize="13sp" />
-
-    <TextView
-        android:id="@+id/wa_sumber"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:gravity="center_horizontal"
-        android:textColor="#B7D7C9"
-        android:textSize="11sp"
-        android:textStyle="italic" />
-</LinearLayout>
+        <TextView
+            android:id="@+id/wa_sumber"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_horizontal"
+            android:shadowColor="#99000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="2"
+            android:textColor="#CFE5DA"
+            android:textSize="11sp"
+            android:textStyle="italic" />
+    </LinearLayout>
+</FrameLayout>
