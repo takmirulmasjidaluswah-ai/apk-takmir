@@ -16,21 +16,22 @@ import android.widget.RemoteViews;
  * Berganti otomatis tiap 30 menit; tombol putar di pojok kanan atas untuk ayat berikutnya; ketuk widget untuk membuka aplikasi.
  */
 public class AyatWidget extends AppWidgetProvider {
+    /** Tata letak yang dipakai; diganti oleh ukuran Kecil dan Besar. */
+    protected int tataLetak() { return R.layout.widget_ayat; }
+
     private static final String AKSI_LANJUT = "id.takmir.adzan.AYAT_LANJUT";
     private static final String PREF = "ayat_widget";
     private static final long SLOT_MS = 30L * 60L * 1000L;
 
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
-        for (int i = 0; i < ids.length; i++) gambar(c, m, ids[i]);
+        for (int i = 0; i < ids.length; i++) gambar(c, m, ids[i], tataLetak());
     }
 
     @Override public void onReceive(Context c, Intent intent) {
         if (AKSI_LANJUT.equals(intent.getAction())) {
             SharedPreferences p = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
             p.edit().putInt("geser", p.getInt("geser", 0) + 1).apply();
-            AppWidgetManager m = AppWidgetManager.getInstance(c);
-            int[] ids = m.getAppWidgetIds(new ComponentName(c, AyatWidget.class));
-            for (int i = 0; i < ids.length; i++) gambar(c, m, ids[i]);
+            segarkan(c);
             return;
         }
         super.onReceive(c, intent);
@@ -39,8 +40,14 @@ public class AyatWidget extends AppWidgetProvider {
     /** Dipanggil saat warna tema aplikasi berubah. */
     public static void segarkan(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
-        int[] ids = m.getAppWidgetIds(new ComponentName(c, AyatWidget.class));
-        for (int i = 0; i < ids.length; i++) gambar(c, m, ids[i]);
+        perbarui(c, m, AyatWidget.class, R.layout.widget_ayat);
+        perbarui(c, m, AyatWidgetKecil.class, R.layout.widget_ayat_kecil);
+        perbarui(c, m, AyatWidgetBesar.class, R.layout.widget_ayat_besar);
+    }
+
+    private static void perbarui(Context c, AppWidgetManager m, Class<?> k, int layout) {
+        int[] ids = m.getAppWidgetIds(new ComponentName(c, k));
+        for (int i = 0; i < ids.length; i++) gambar(c, m, ids[i], layout);
     }
 
     public static void simpanTema(Context c, String a, String b, String g) {
@@ -63,20 +70,18 @@ public class AyatWidget extends AppWidgetProvider {
         return (int) (((slot + geser) % n + n) % n);
     }
 
-    private static void gambar(Context c, AppWidgetManager m, int id) {
+    private static void gambar(Context c, AppWidgetManager m, int id, int layout) {
         String[] a = AyatData.DAFTAR[indeks(c)];
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_ayat);
+        RemoteViews v = new RemoteViews(c.getPackageName(), layout);
         v.setTextViewText(R.id.wa_arab, a[0]);
         v.setTextViewText(R.id.wa_arti, "\u201C" + a[1] + "\u201D");
         v.setTextViewText(R.id.wa_sumber, a[2]);
-        // Warna mengikuti tema aplikasi: latar agak transparan (± 85%) dengan garis tepi emas; teks diatur agar tetap terbaca.
+        // Warna latar mengikuti tema aplikasi (agak transparan); warna teks disesuaikan agar tetap terbaca.
         SharedPreferences p = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
-        int tua = warna(p, "tema_b", Color.parseColor("#0A3328")), emas = warna(p, "tema_g", Color.parseColor("#C8993A"));
+        int tua = warna(p, "tema_b", Color.parseColor("#0A3328"));
         boolean gelap = terang(tua) < 0.62;
         v.setInt(R.id.wa_bg, "setColorFilter", Color.rgb(Color.red(tua), Color.green(tua), Color.blue(tua)));
-        v.setInt(R.id.wa_bg, "setImageAlpha", 0x8C);
-        v.setInt(R.id.wa_garis, "setColorFilter", Color.rgb(Color.red(emas), Color.green(emas), Color.blue(emas)));
-        v.setInt(R.id.wa_garis, "setImageAlpha", 0x88);
+        v.setInt(R.id.wa_bg, "setImageAlpha", 0xCC);
         int tArab = gelap ? Color.parseColor("#FFE9A8") : Color.parseColor("#4A3300");
         int tUtama = gelap ? Color.WHITE : Color.parseColor("#10201A");
         int tSumber = gelap ? Color.parseColor("#CFE5DA") : Color.parseColor("#2B4A3C");

@@ -6,5 +6,7 @@
     <string name="url_api" translatable="false">https://script.google.com/macros/s/AKfycbzhktb2wUci45VdK0qhbKqzBBb47XyBc12isTSBkWIp0EuvqbTMcL1Xci4_CAPuECI/exec</string>
     <string name="sc_pengaturan">Pengaturan adzan</string>
     <string name="sc_pengaturan_panjang">Pengaturan adzan dan shalawat</string>
-    <string name="widget_ayat_desk">Potongan ayat Al-Quran dan artinya sebagai nasihat dan penyemangat, berganti otomatis.</string>
+    <string name="widget_ayat_desk_kecil">Ayat dan artinya, ukuran kecil (1 baris).</string>
+    <string name="widget_ayat_desk_sedang">Ayat dan artinya, ukuran sedang.</string>
+    <string name="widget_ayat_desk_besar">Ayat dan artinya, ukuran besar.</string>
 </resources>

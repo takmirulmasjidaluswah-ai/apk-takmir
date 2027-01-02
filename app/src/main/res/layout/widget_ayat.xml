@@ -11,18 +11,12 @@
         android:scaleType="fitXY"
         android:src="@drawable/widget_ayat_dasar" />
 
-    <ImageView
-        android:id="@+id/wa_garis"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:scaleType="fitXY"
-        android:src="@drawable/widget_ayat_garis" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="14dp">
+        android:gravity="center_vertical"
+        android:padding="10dp">
 
         <RelativeLayout
             android:layout_width="match_parent"
@@ -44,59 +38,61 @@
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/wa_lanjut"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:layout_alignParentRight="true"
                 android:background="@drawable/widget_ayat_tombol"
                 android:gravity="center"
                 android:text="&#8635;"
                 android:textColor="#FFFFFF"
-                android:textSize="16sp" />
+                android:textSize="14sp" />
         </RelativeLayout>
 
         <TextView
             android:id="@+id/wa_arab"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="4dp"
             android:ellipsize="end"
             android:gravity="center_horizontal"
-            android:lineSpacingExtra="4dp"
-            android:maxLines="4"
-            android:shadowColor="#E6000000"
+            android:lineSpacingExtra="3dp"
+            android:maxLines="3"
+            android:shadowColor="#F2000000"
             android:shadowDx="0"
             android:shadowDy="1"
-            android:shadowRadius="5"
+            android:shadowRadius="4"
             android:textColor="#FFE9A8"
             android:textDirection="rtl"
-            android:textSize="21sp" />
+            android:textSize="19sp" />
 
         <TextView
             android:id="@+id/wa_arti"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="4dp"
             android:ellipsize="end"
             android:gravity="center_horizontal"
-            android:maxLines="4"
-            android:shadowColor="#E6000000"
+            android:maxLines="3"
+            android:shadowColor="#F2000000"
             android:shadowDx="0"
             android:shadowDy="1"
-            android:shadowRadius="5"
+            android:shadowRadius="4"
             android:textColor="#FFFFFF"
+            android:fontFamily="sans-serif-medium"
             android:textSize="13sp" />
 
         <TextView
             android:id="@+id/wa_sumber"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="3dp"
             android:gravity="center_horizontal"
-            android:shadowColor="#E6000000"
+            android:maxLines="1"
+            android:shadowColor="#F2000000"
             android:shadowDx="0"
             android:shadowDy="1"
-            android:shadowRadius="4"
-            android:textColor="#CFE5DA"
+            android:shadowRadius="3"
+            android:textColor="#DCEEE5"
             android:textSize="11sp"
             android:textStyle="italic" />
     </LinearLayout>

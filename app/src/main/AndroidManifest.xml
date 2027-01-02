@@ -40,11 +40,23 @@
             android:exported="false"
             android:grantUriPermissions="true" />
 
-        <receiver android:name=".AyatWidget" android:exported="true" android:label="Ayat &amp; Nasihat">
+        <receiver android:name=".AyatWidgetKecil" android:exported="true" android:label="Ayat &amp; Nasihat (Kecil)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ayat_kecil_info" />
+        </receiver>
+        <receiver android:name=".AyatWidget" android:exported="true" android:label="Ayat &amp; Nasihat (Sedang)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ayat_info" />
+        </receiver>
+        <receiver android:name=".AyatWidgetBesar" android:exported="true" android:label="Ayat &amp; Nasihat (Besar)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ayat_besar_info" />
         </receiver>
 
         <receiver android:name=".AdzanReceiver" android:exported="false" />
