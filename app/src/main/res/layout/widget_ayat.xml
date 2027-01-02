@@ -63,10 +63,10 @@
             android:gravity="center_horizontal"
             android:lineSpacingExtra="4dp"
             android:maxLines="4"
-            android:shadowColor="#99000000"
+            android:shadowColor="#E6000000"
             android:shadowDx="0"
             android:shadowDy="1"
-            android:shadowRadius="3"
+            android:shadowRadius="5"
             android:textColor="#FFE9A8"
             android:textDirection="rtl"
             android:textSize="21sp" />
@@ -79,10 +79,10 @@
             android:ellipsize="end"
             android:gravity="center_horizontal"
             android:maxLines="4"
-            android:shadowColor="#99000000"
+            android:shadowColor="#E6000000"
             android:shadowDx="0"
             android:shadowDy="1"
-            android:shadowRadius="3"
+            android:shadowRadius="5"
             android:textColor="#FFFFFF"
             android:textSize="13sp" />
 
@@ -92,10 +92,10 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:gravity="center_horizontal"
-            android:shadowColor="#99000000"
+            android:shadowColor="#E6000000"
             android:shadowDx="0"
             android:shadowDy="1"
-            android:shadowRadius="2"
+            android:shadowRadius="4"
             android:textColor="#CFE5DA"
             android:textSize="11sp"
             android:textStyle="italic" />

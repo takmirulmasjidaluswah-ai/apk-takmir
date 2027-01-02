@@ -391,8 +391,14 @@ public class MainActivity extends Activity {
 
     /** Layar pembuka asli: langsung tampil saat aplikasi dibuka, menutupi jeda memuat halaman web (launcher web ikut tampil serupa). */
     private void pasangSplash(FrameLayout dasar) {
+        // Warna mengikuti tema aplikasi (disimpan dari Dashboard), bawaan hijau tua Masjid Al-Uswah.
+        android.content.SharedPreferences tp = getSharedPreferences("ayat_widget", MODE_PRIVATE);
+        int wa = 0xFF0F4A3A, wb = 0xFF0A3328, wg = 0xFFE8BE54;
+        try { wa = android.graphics.Color.parseColor(tp.getString("tema_a", "#0F4A3A")); } catch (Exception e) {}
+        try { wb = android.graphics.Color.parseColor(tp.getString("tema_b", "#0A3328")); } catch (Exception e) {}
+        try { wg = android.graphics.Color.parseColor(tp.getString("tema_g", "#E8BE54")); } catch (Exception e) {}
         splash = new FrameLayout(this);
-        splash.setBackgroundColor(0xFF0A3328);
+        splash.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{wa, wb}));
         splash.setClickable(true);
         LinearLayout kol = new LinearLayout(this);
         kol.setOrientation(LinearLayout.VERTICAL);
@@ -401,20 +407,32 @@ public class MainActivity extends Activity {
         GradientDrawable bulat = new GradientDrawable();
         bulat.setShape(GradientDrawable.OVAL);
         bulat.setColor(0xFFFFFFFF);
-        bulat.setStroke(dp(3), 0xFFE8BE54);
+        bulat.setStroke(dp(3), wg);
         lingkar.setBackground(bulat);
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.ic_launcher_foreground);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         lingkar.addView(logo, new FrameLayout.LayoutParams(dp(112), dp(112), Gravity.CENTER));
         kol.addView(lingkar, new LinearLayout.LayoutParams(dp(132), dp(132)));
+        TextView nama = new TextView(this);
+        nama.setText("Masjid Al-Uswah");
+        nama.setTextColor(wg);
+        nama.setTextSize(22);
+        nama.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        nama.setGravity(Gravity.CENTER);
+        nama.setPadding(0, dp(18), 0, 0);
+        kol.addView(nama, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView t = new TextView(this);
         t.setText("Memuat aplikasi\u2026");
         t.setTextColor(0xE6FFFFFF);
-        t.setTextSize(14);
+        t.setTextSize(13);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(0, dp(18), 0, 0);
+        t.setPadding(0, dp(6), 0, dp(14));
         kol.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        android.widget.ProgressBar pb = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        pb.setIndeterminate(true);
+        pb.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(wg));
+        kol.addView(pb, new LinearLayout.LayoutParams(dp(170), dp(4)));
         splash.addView(kol, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         dasar.addView(splash, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         ui.postDelayed(new Runnable() { @Override public void run() { tutupSplash(); } }, 15000);   // pengaman

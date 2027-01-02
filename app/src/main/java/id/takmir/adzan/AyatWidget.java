@@ -74,9 +74,9 @@ public class AyatWidget extends AppWidgetProvider {
         int tua = warna(p, "tema_b", Color.parseColor("#0A3328")), emas = warna(p, "tema_g", Color.parseColor("#C8993A"));
         boolean gelap = terang(tua) < 0.62;
         v.setInt(R.id.wa_bg, "setColorFilter", Color.rgb(Color.red(tua), Color.green(tua), Color.blue(tua)));
-        v.setInt(R.id.wa_bg, "setImageAlpha", 0xD9);
+        v.setInt(R.id.wa_bg, "setImageAlpha", 0x8C);
         v.setInt(R.id.wa_garis, "setColorFilter", Color.rgb(Color.red(emas), Color.green(emas), Color.blue(emas)));
-        v.setInt(R.id.wa_garis, "setImageAlpha", 0x99);
+        v.setInt(R.id.wa_garis, "setImageAlpha", 0x88);
         int tArab = gelap ? Color.parseColor("#FFE9A8") : Color.parseColor("#4A3300");
         int tUtama = gelap ? Color.WHITE : Color.parseColor("#10201A");
         int tSumber = gelap ? Color.parseColor("#CFE5DA") : Color.parseColor("#2B4A3C");
