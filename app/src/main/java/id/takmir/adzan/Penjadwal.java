@@ -162,6 +162,7 @@ final class Penjadwal {
                     am.cancel(ps);
                 }
             }
+            try { AyatWidget.segarkan(c); } catch (Exception ignored2) {}   // sorot waktu shalat berikutnya di widget
         } catch (Exception ignored) {}
     }
 

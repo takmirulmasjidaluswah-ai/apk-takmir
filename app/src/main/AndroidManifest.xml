@@ -52,6 +52,12 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ayat_info" />
         </receiver>
+        <receiver android:name=".AyatWidgetJadwal" android:exported="true" android:label="Nasihat + Waktu Shalat">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ayat_jadwal_info" />
+        </receiver>
         <receiver android:name=".AyatWidgetBesar" android:exported="true" android:label="Ayat &amp; Nasihat (Besar)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

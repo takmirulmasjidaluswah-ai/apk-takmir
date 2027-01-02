@@ -9,4 +9,5 @@
     <string name="widget_ayat_desk_kecil">Ayat dan artinya, ukuran kecil (1 baris).</string>
     <string name="widget_ayat_desk_sedang">Ayat dan artinya, ukuran sedang.</string>
     <string name="widget_ayat_desk_besar">Ayat dan artinya, ukuran besar.</string>
+    <string name="widget_ayat_desk_jadwal">Ayat dan artinya ditambah waktu shalat hari ini; waktu berikutnya disorot.</string>
 </resources>
